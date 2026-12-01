@@ -2,7 +2,8 @@ langchain
 wikipedia 
 langchain-community 
 langchain-openai
-langchain-anthropic
+langchain-anthropicpip list
+
 python-dotenv
 pydantic
 duckduckgo-search
