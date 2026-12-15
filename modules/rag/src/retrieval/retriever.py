@@ -1,16 +1,31 @@
+import logging
+from pathlib import Path
+from typing import Optional
+
 from ..models.finding import Finding
 from .knowledge_retriever import KnowledgeRetriever
+from .code_retriever import CodeRetriever
+from .graph_retriever import GraphRetriever
 from .evidence_formatter import EvidenceFormatter
 
+log = logging.getLogger(__name__)
+
+
 class RetrievalOrchestrator:
-    def __init__(self):
+    def __init__(self, repo_root: Optional[Path] = None):
         self.knowledge = KnowledgeRetriever()
+        self.code = CodeRetriever(repo_root)
+        self.graph = GraphRetriever(repo_root)
         self.fmt = EvidenceFormatter()
 
     def retrieve(self, finding: Finding):
-        ev = self.fmt.format_knowledge_evidence(self.knowledge.retrieve(finding))
-        # TODO: code + graph evidence once repo index format is known
-        return self.merge_evidence([ev])
+        groups = [self.fmt.format_knowledge_evidence(self.knowledge.retrieve(finding))]
+        for retriever in (self.code, self.graph):
+            try:
+                groups.append(retriever.retrieve(finding))
+            except Exception as e:   # one bad source must not stop the agent
+                log.warning("%s failed for %s: %s", type(retriever).__name__, finding.finding_id, e)
+        return self.merge_evidence(groups)
 
     def fetch_more_context(self, finding: Finding, missing_info: str):
         kind = "pattern" if finding.source == "performance" else None
