@@ -11,10 +11,20 @@ def guess_cwe(f: Finding):
     return next((v for k, v in CWE_HINTS.items() if k in t), None)
 
 class KnowledgeRetriever:
+    def retrieve(self, finding: Finding, k=5):
+        """Security findings -> CWE/CVE entries. Performance findings -> performance patterns."""
+        if finding.source == "performance":
+            return self.retrieve_performance(finding, k)
+        return self.retrieve_cwe(finding, k)
+
     def retrieve_cwe(self, finding: Finding, k=5):
         q = f"{finding.finding_type}. {finding.description}"
         hits = hybrid_search(q, k, cwe_id=guess_cwe(finding))
         return hits or hybrid_search(q, k)   # fallback: no filter
 
-    def retrieve_documentation(self, query: str, k=5):
-        return hybrid_search(query, k)
+    def retrieve_performance(self, finding: Finding, k=5):
+        q = f"{finding.finding_type}. {finding.description} {finding.code_snippet[:300]}"
+        return hybrid_search(q, k, kind="pattern")
+
+    def retrieve_documentation(self, query: str, k=5, kind=None):
+        return hybrid_search(query, k, kind=kind)

@@ -14,34 +14,36 @@ def _embed(q):
     return _model.encode(QUERY_PREFIX + q, normalize_embeddings=True)
 
 
-def dense(cur, q, k, cwe_id=None):
+def dense(cur, q, k, cwe_id=None, kind=None):
     cur.execute(
         """SELECT source_ref FROM kb_entries
            WHERE (%s::text IS NULL OR cwe_id = %s)
+             AND (%s::text IS NULL OR kind = %s)
            ORDER BY embedding <=> %s LIMIT %s""",
-        (cwe_id, cwe_id, _embed(q), k),
+        (cwe_id, cwe_id, kind, kind, _embed(q), k),
     )
     return [r[0] for r in cur.fetchall()]
 
 
-def lexical(cur, q, k, cwe_id=None):
-    terms = re.findall(r"[A-Za-z0-9_]+", q)
+def lexical(cur, q, k, cwe_id=None, kind=None):
+    terms = [t for t in re.findall(r"[A-Za-z0-9_]+", q) if len(t) > 2]
     if not terms:
         return []
     cur.execute(
         """SELECT source_ref FROM kb_entries,
                   to_tsquery('english', %s) AS tq
            WHERE tsv @@ tq AND (%s::text IS NULL OR cwe_id = %s)
+             AND (%s::text IS NULL OR kind = %s)
            ORDER BY ts_rank_cd(tsv, tq) DESC LIMIT %s""",
-        (" | ".join(terms), cwe_id, cwe_id, k),
+        (" | ".join(dict.fromkeys(terms)), cwe_id, cwe_id, kind, kind, k),
     )
     return [r[0] for r in cur.fetchall()]
 
 
-def hybrid_search(q, k=5, cwe_id=None, pool=20, rrf_k=60):
+def hybrid_search(q, k=5, cwe_id=None, kind=None, pool=20, rrf_k=60):
     with connect() as conn, conn.cursor() as cur:
-        d = dense(cur, q, pool, cwe_id)
-        l = lexical(cur, q, pool, cwe_id)
+        d = dense(cur, q, pool, cwe_id, kind)
+        l = lexical(cur, q, pool, cwe_id, kind)
         score = {}
         for ranked in (d, l):
             for i, ref in enumerate(ranked):
@@ -50,13 +52,13 @@ def hybrid_search(q, k=5, cwe_id=None, pool=20, rrf_k=60):
         if not top:
             return []
         cur.execute(
-            "SELECT source_ref, cwe_id, title, text FROM kb_entries WHERE source_ref = ANY(%s)",
+            "SELECT source_ref, cwe_id, title, text, kind FROM kb_entries WHERE source_ref = ANY(%s)",
             (top,),
         )
         rows = {r[0]: r for r in cur.fetchall()}
     return [
         {"source_ref": r, "cwe_id": rows[r][1], "title": rows[r][2],
-         "text": rows[r][3], "score": round(score[r], 4)}
+         "text": rows[r][3], "kind": rows[r][4], "score": round(score[r], 4)}
         for r in top
     ]
 

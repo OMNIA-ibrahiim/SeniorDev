@@ -2,8 +2,14 @@ langchain
 wikipedia 
 langchain-community 
 langchain-openai
-langchain-anthropicpip list
+langchain-anthropic
 
 python-dotenv
 pydantic
-duckduckgo-searchpython-dotenv
+duckduckgo-search
+# install CPU torch first: pip install torch --index-url https://download.pytorch.org/whl/cpu
+psycopg[binary]
+pgvector
+sentence-transformers
+lxml
+requests

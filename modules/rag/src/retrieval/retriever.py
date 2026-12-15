@@ -8,12 +8,14 @@ class RetrievalOrchestrator:
         self.fmt = EvidenceFormatter()
 
     def retrieve(self, finding: Finding):
-        ev = self.fmt.format_knowledge_evidence(self.knowledge.retrieve_cwe(finding))
+        ev = self.fmt.format_knowledge_evidence(self.knowledge.retrieve(finding))
         # TODO: code + graph evidence once repo index format is known
         return self.merge_evidence([ev])
 
     def fetch_more_context(self, finding: Finding, missing_info: str):
-        hits = self.knowledge.retrieve_documentation(f"{finding.finding_type} {missing_info}")
+        kind = "pattern" if finding.source == "performance" else None
+        hits = self.knowledge.retrieve_documentation(
+            f"{finding.finding_type} {missing_info}", kind=kind)
         return self.fmt.format_knowledge_evidence(hits)
 
     def merge_evidence(self, results):
