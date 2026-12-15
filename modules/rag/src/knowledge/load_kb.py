@@ -3,6 +3,9 @@ import json
 import os
 import sys
 import psycopg
+from dotenv import load_dotenv
+
+load_dotenv()
 from pgvector.psycopg import register_vector
 from sentence_transformers import SentenceTransformer
 

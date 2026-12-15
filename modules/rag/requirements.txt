@@ -6,4 +6,4 @@ langchain-anthropicpip list
 
 python-dotenv
 pydantic
-duckduckgo-search
+duckduckgo-searchpython-dotenv
