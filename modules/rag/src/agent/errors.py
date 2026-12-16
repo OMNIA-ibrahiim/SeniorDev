@@ -1,0 +1,2 @@
+class FixRejected(Exception):
+    pass
