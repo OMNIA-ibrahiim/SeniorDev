@@ -9,4 +9,5 @@ class Evidence:
     file_path: Optional[str] = None
     line_start: Optional[int] = None
     line_end: Optional[int] = None
-    relevance_score: float = 0.0 # 0..1
+    relevance_score: float = 0.0 # 0..1, RELATIVE to the other hits of the same query (best hit = 1.0)
+    similarity: Optional[float] = None  # absolute cosine similarity of query and entry (knowledge only)

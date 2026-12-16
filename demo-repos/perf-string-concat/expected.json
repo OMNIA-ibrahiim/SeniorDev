@@ -1,0 +1,38 @@
+{
+  "project": "perf-string-concat",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_perf-string-concat_01",
+        "run_id": "demo_run",
+        "pillar": "performance",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/report/ReportBuilder.java",
+          "start_line": 7,
+          "end_line": 11,
+          "symbol": "ReportBuilder.build(List)",
+          "head_sha": "demo"
+        },
+        "severity": "medium",
+        "details": {
+          "type": "time_complexity",
+          "before": "O(n)",
+          "after": "O(n^2)",
+          "regression": true,
+          "cost_driver": "string concatenation in a loop"
+        }
+      },
+      "expect": {
+        "callers": [
+          "ReportService.render"
+        ],
+        "snippet_contains": "out +=",
+        "retrieval_any_of": [
+          "PERF-03"
+        ],
+        "fix_hint": "StringBuilder.append"
+      }
+    }
+  ]
+}

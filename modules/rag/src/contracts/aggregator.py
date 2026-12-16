@@ -1,6 +1,6 @@
 """Findings Aggregator: Security + Performance JSON (dry-run 01, section 5.4 / 5.6) -> Finding objects.
 
-Accepts a file path, a parsed dict, a list, or {"findings": [...]}. Both pillars are merged
+Accepts a file path, a parsed dict, a list, {"findings": [...]} or a demo {"cases": [{"finding": ...}]}. Both pillars are merged
 into one list so the agent treats them together; group_by_method() collects findings that
 touch the same method so one fix can cover them.
 """
@@ -23,7 +23,11 @@ def _load(src) -> list:
     if isinstance(src, (str, Path)) and Path(src).is_file():
         src = json.loads(Path(src).read_text())
     if isinstance(src, dict):
-        return src["findings"] if isinstance(src.get("findings"), list) else [src]
+        if isinstance(src.get("findings"), list):
+            return src["findings"]
+        if isinstance(src.get("cases"), list):      # demo-repos/*/expected.json
+            return [c["finding"] for c in src["cases"]]
+        return [src]
     if isinstance(src, list):
         return src
     raise FindingFormatError(f"cannot read findings from {type(src).__name__}")

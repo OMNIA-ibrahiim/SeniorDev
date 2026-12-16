@@ -18,9 +18,14 @@ class KnowledgeRetriever:
         return self.retrieve_cwe(finding, k)
 
     def retrieve_cwe(self, finding: Finding, k=5):
+        """Mix: the best CWE entries (explanation + mitigation) first, then a few real CVEs as examples.
+        Searching both kinds together let long CVE texts crowd out the CWE entry (seen on the XSS demo)."""
         q = f"{finding.finding_type}. {finding.description}"
-        hits = hybrid_search(q, k, cwe_id=guess_cwe(finding))
-        return hits or hybrid_search(q, k)   # fallback: no filter
+        cwe = guess_cwe(finding)
+        n_cve = min(2, k // 2)
+        hits = (hybrid_search(q, k - n_cve, cwe_id=cwe, kind="cwe")
+                + hybrid_search(q, n_cve, cwe_id=cwe, kind="cve"))
+        return hits or hybrid_search(q, k)
 
     def retrieve_performance(self, finding: Finding, k=5):
         q = f"{finding.finding_type}. {finding.description} {finding.code_snippet[:300]}"

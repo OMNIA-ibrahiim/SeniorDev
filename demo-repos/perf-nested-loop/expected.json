@@ -1,0 +1,39 @@
+{
+  "project": "perf-nested-loop",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_perf-nested-loop_01",
+        "run_id": "demo_run",
+        "pillar": "performance",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/util/Dedupe.java",
+          "start_line": 7,
+          "end_line": 14,
+          "symbol": "Dedupe.hasDuplicates(List)",
+          "head_sha": "demo"
+        },
+        "severity": "medium",
+        "details": {
+          "type": "time_complexity",
+          "before": "O(n)",
+          "after": "O(n^2)",
+          "regression": true,
+          "cost_driver": "nested loop"
+        }
+      },
+      "expect": {
+        "callers": [
+          "ImportJob.run"
+        ],
+        "snippet_contains": "items.get(j)",
+        "retrieval_any_of": [
+          "PERF-10",
+          "PERF-01"
+        ],
+        "fix_hint": "HashSet: add() returns false on a duplicate"
+      }
+    }
+  ]
+}

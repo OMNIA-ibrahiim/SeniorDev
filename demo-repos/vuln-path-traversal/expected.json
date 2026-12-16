@@ -1,0 +1,41 @@
+{
+  "project": "vuln-path-traversal",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_vuln-path-traversal_01",
+        "run_id": "demo_run",
+        "pillar": "security",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/files/FileService.java",
+          "start_line": 11,
+          "end_line": 12,
+          "symbol": "FileService.readFile(String)",
+          "head_sha": "demo"
+        },
+        "severity": "high",
+        "details": {
+          "type": "Path Traversal",
+          "cwe": "CWE-22",
+          "rule_id": "demo.cwe-22",
+          "reachability": {
+            "reachable": true,
+            "entry_point": "DownloadHandler.handle"
+          }
+        },
+        "classifier_confidence": 0.9
+      },
+      "expect": {
+        "callers": [
+          "DownloadHandler.handle"
+        ],
+        "snippet_contains": "new File(BASE_DIR",
+        "retrieval_any_of": [
+          "CWE-22"
+        ],
+        "fix_hint": "normalize the path and check it stays under BASE_DIR"
+      }
+    }
+  ]
+}

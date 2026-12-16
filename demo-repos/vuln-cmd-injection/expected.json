@@ -1,0 +1,41 @@
+{
+  "project": "vuln-cmd-injection",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_vuln-cmd-injection_01",
+        "run_id": "demo_run",
+        "pillar": "security",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/net/NetworkTools.java",
+          "start_line": 7,
+          "end_line": 8,
+          "symbol": "NetworkTools.ping(String)",
+          "head_sha": "demo"
+        },
+        "severity": "critical",
+        "details": {
+          "type": "OS Command Injection",
+          "cwe": "CWE-78",
+          "rule_id": "demo.cwe-78",
+          "reachability": {
+            "reachable": true,
+            "entry_point": "DiagnosticsController.check"
+          }
+        },
+        "classifier_confidence": 0.9
+      },
+      "expect": {
+        "callers": [
+          "DiagnosticsController.check"
+        ],
+        "snippet_contains": "Runtime.getRuntime().exec",
+        "retrieval_any_of": [
+          "CWE-78"
+        ],
+        "fix_hint": "ProcessBuilder with an argument list, validate host"
+      }
+    }
+  ]
+}

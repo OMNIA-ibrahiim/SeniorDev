@@ -1,0 +1,41 @@
+{
+  "project": "vuln-sqli",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_vuln-sqli_01",
+        "run_id": "demo_run",
+        "pillar": "security",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/dao/UserDao.java",
+          "start_line": 16,
+          "end_line": 18,
+          "symbol": "UserDao.findEmail(String)",
+          "head_sha": "demo"
+        },
+        "severity": "high",
+        "details": {
+          "type": "SQL Injection",
+          "cwe": "CWE-89",
+          "rule_id": "demo.cwe-89",
+          "reachability": {
+            "reachable": true,
+            "entry_point": "UserService.lookup"
+          }
+        },
+        "classifier_confidence": 0.9
+      },
+      "expect": {
+        "callers": [
+          "UserService.lookup"
+        ],
+        "snippet_contains": "executeQuery",
+        "retrieval_any_of": [
+          "CWE-89"
+        ],
+        "fix_hint": "PreparedStatement with a ? placeholder"
+      }
+    }
+  ]
+}

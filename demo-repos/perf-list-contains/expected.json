@@ -1,0 +1,38 @@
+{
+  "project": "perf-list-contains",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_perf-list-contains_01",
+        "run_id": "demo_run",
+        "pillar": "performance",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/access/Filter.java",
+          "start_line": 8,
+          "end_line": 14,
+          "symbol": "Filter.removeBlocked(List,List)",
+          "head_sha": "demo"
+        },
+        "severity": "medium",
+        "details": {
+          "type": "time_complexity",
+          "before": "O(n)",
+          "after": "O(n^2)",
+          "regression": true,
+          "cost_driver": "List.contains inside a loop"
+        }
+      },
+      "expect": {
+        "callers": [
+          "AccessService.visibleUsers"
+        ],
+        "snippet_contains": "blocked.contains",
+        "retrieval_any_of": [
+          "PERF-02"
+        ],
+        "fix_hint": "copy blocked into a HashSet"
+      }
+    }
+  ]
+}
