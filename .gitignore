@@ -43,3 +43,6 @@ checkpoints/
 .mypy_cache/
 .ruff_cache/
 .coverage
+
+# RAG pipeline output
+pipeline_out/

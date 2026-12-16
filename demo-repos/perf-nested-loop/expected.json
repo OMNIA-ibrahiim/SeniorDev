@@ -32,7 +32,15 @@
           "PERF-10",
           "PERF-01"
         ],
-        "fix_hint": "HashSet: add() returns false on a duplicate"
+        "fix_hint": "HashSet: add() returns false on a duplicate",
+        "fix_check": {
+          "must_match": [
+            "Set<|HashSet"
+          ],
+          "must_not_match": [
+            "for\\s*\\(\\s*int\\s+j"
+          ]
+        }
       }
     }
   ]

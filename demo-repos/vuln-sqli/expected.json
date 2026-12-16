@@ -34,7 +34,17 @@
         "retrieval_any_of": [
           "CWE-89"
         ],
-        "fix_hint": "PreparedStatement with a ? placeholder"
+        "fix_hint": "PreparedStatement with a ? placeholder",
+        "fix_check": {
+          "must_match": [
+            "prepareStatement",
+            "\\?"
+          ],
+          "must_not_match": [
+            "createStatement",
+            "'\\\"\\s*\\+\\s*name"
+          ]
+        }
       }
     }
   ]
