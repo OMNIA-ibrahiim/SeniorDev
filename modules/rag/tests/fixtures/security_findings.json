@@ -1,0 +1,12 @@
+{"findings": [
+  {"finding_id": "fnd_142_0007", "run_id": "run_142_1", "pillar": "security", "status": "confirmed",
+   "location": {"file": "src/dao/UserDao.java", "start_line": 13, "end_line": 15,
+                "symbol": "UserDao.findUser(String)", "symbol_id": "sym_8f21", "head_sha": "9c1e7ab"},
+   "severity": "high", "classifier_confidence": 0.91,
+   "details": {"type": "SQL Injection", "cwe": "CWE-89",
+               "rule_id": "java.lang.security.audit.sqli.tainted-sql-string",
+               "reachability": {"reachable": true, "entry_point": "UserController.login", "path": ["sym_11a", "sym_8f21"]}}},
+  {"finding_id": "fnd_142_0009", "run_id": "run_142_1", "pillar": "security", "status": "filtered_unreachable",
+   "location": {"file": "src/dao/UserDao.java", "start_line": 20, "symbol": "UserDao.map(ResultSet)"},
+   "severity": "low", "details": {"type": "Other", "cwe": "CWE-89"}}
+]}

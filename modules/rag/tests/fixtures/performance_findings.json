@@ -1,0 +1,5 @@
+{"finding_id": "fnd_142_0011", "run_id": "run_142_1", "pillar": "performance", "status": "confirmed",
+ "location": {"file": "src/util/Dedupe.java", "start_line": 6, "end_line": 13,
+              "symbol": "Dedupe.hasDuplicates(List)", "head_sha": "9c1e7ab"},
+ "severity": "medium",
+ "details": {"method_symbol_id": "sym_77c", "before": "O(n)", "after": "O(n^2)", "regression": true, "cost_driver": "nested loop"}}
