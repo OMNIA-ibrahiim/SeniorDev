@@ -3,8 +3,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from report import run_all, show
 from src.agent.agent import Agent
 from src.agent.errors import FixRejected
+from src.agent.planner import Planner
 from src.llm.mock_llm_client import MockLLMClient
 from src.models.agent_state import ABSTAINED, ANSWERED
 from src.models.evidence import Evidence
@@ -27,6 +30,16 @@ SUPPORTED = json.dumps({"status": "supported", "reasoning": "ok", "supporting_ev
 INSUFFICIENT = json.dumps({"status": "insufficient_evidence", "reasoning": "weak",
                            "missing_information": ["who calls findUser"]})
 REFUTED = json.dumps({"status": "refuted", "reasoning": "escaped", "contradicting_evidence_ids": ["code:UserDao.java:30-50"]})
+
+
+class RecordingPlanner(Planner):
+    def __init__(self):
+        self.actions = []
+
+    def next_action(self, state):
+        action = super().next_action(state)
+        self.actions.append(action.value)
+        return action
 
 
 class StubOrchestrator:
@@ -58,21 +71,40 @@ class StubGenerator:
 def build(orch, answers, outcomes=("fix",)):
     llm = MockLLMClient(answers)
     gen = StubGenerator(outcomes)
-    return Agent(orch, EvidenceChecker(llm), gen), llm, gen
+    planner = RecordingPlanner()
+    return Agent(orch, EvidenceChecker(llm), gen, planner=planner), llm, gen, planner
+
+
+def report(state, planner, llm, gen, orch):
+    show("steps taken", " -> ".join(planner.actions))
+    show("final status", state.status)
+    show("retrieval rounds", state.retrieval_rounds)
+    show("evidence ids", state.evidence_ids)
+    show("checker LLM calls", llm.calls_count)
+    show("generator calls", gen.calls)
+    show("extra-context queries", orch.more_calls)
+    show("fix", state.fix)
+    show("generation errors", state.errors)
+    show("abstain reasons", state.abstain_reasons)
 
 
 def test_happy_path():
-    agent, llm, gen = build(StubOrchestrator([knowledge(), code()]), [SUPPORTED])
+    show("scenario", "good evidence, checker says supported, generator succeeds first time")
+    orch = StubOrchestrator([knowledge(), code()])
+    agent, llm, gen, planner = build(orch, [SUPPORTED])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ANSWERED and state.fix == "fix"
     assert state.retrieval_rounds == 1 and state.generation_attempts == 1
     assert llm.calls_count == 1 and gen.calls == 1
 
 
 def test_fetches_more_context_then_succeeds():
+    show("scenario", "first verdict insufficient, second retrieval brings a caller, then supported")
     orch = StubOrchestrator([knowledge(), code()], more=[Evidence("graph:caller:X", "graph", "X calls findUser")])
-    agent, llm, gen = build(orch, [INSUFFICIENT, SUPPORTED])
+    agent, llm, gen, planner = build(orch, [INSUFFICIENT, SUPPORTED])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ANSWERED
     assert orch.more_calls == ["who calls findUser"]
     assert "graph:caller:X" in state.evidence_ids
@@ -80,62 +112,77 @@ def test_fetches_more_context_then_succeeds():
 
 
 def test_stops_when_more_context_adds_nothing():
+    show("scenario", "insufficient, and the extra retrieval returns only evidence already known")
     orch = StubOrchestrator([knowledge(), code()], more=[knowledge()])
-    agent, llm, gen = build(orch, [INSUFFICIENT])
+    agent, llm, gen, planner = build(orch, [INSUFFICIENT])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ABSTAINED and gen.calls == 0
     assert len(orch.more_calls) == 1
     assert "who calls findUser" in state.abstain_reasons
 
 
 def test_refuted_abstains_without_generating():
-    agent, llm, gen = build(StubOrchestrator([knowledge(), code()]), [REFUTED])
+    show("scenario", "checker says the code is already safe")
+    orch = StubOrchestrator([knowledge(), code()])
+    agent, llm, gen, planner = build(orch, [REFUTED])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ABSTAINED and gen.calls == 0
     assert "escaped" in state.abstain_reasons
 
 
 def test_generation_retry_then_success():
-    agent, llm, gen = build(StubOrchestrator([knowledge(), code()]), [SUPPORTED],
-                            outcomes=[FixRejected("does not compile"), "fix"])
+    show("scenario", "first fix rejected (does not compile), second fix accepted")
+    orch = StubOrchestrator([knowledge(), code()])
+    agent, llm, gen, planner = build(orch, [SUPPORTED], outcomes=[FixRejected("does not compile"), "fix"])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
+    show("generation attempts", state.generation_attempts)
     assert state.status == ANSWERED and state.generation_attempts == 2
     assert state.errors == ["does not compile"]
     assert llm.calls_count == 1
 
 
 def test_generation_always_rejected_abstains():
-    agent, llm, gen = build(StubOrchestrator([knowledge(), code()]), [SUPPORTED],
-                            outcomes=[FixRejected("bad json"), FixRejected("bad syntax")])
+    show("scenario", "both fix attempts rejected")
+    orch = StubOrchestrator([knowledge(), code()])
+    agent, llm, gen, planner = build(orch, [SUPPORTED], outcomes=[FixRejected("bad json"), FixRejected("bad syntax")])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ABSTAINED and state.fix is None and gen.calls == 2
     assert any("bad syntax" in r for r in state.abstain_reasons)
 
 
 def test_low_similarity_never_calls_the_llm():
+    show("scenario", "best knowledge similarity is 0.3, below the 0.6 gate")
     orch = StubOrchestrator([knowledge(similarity=0.3), code()])
-    agent, llm, gen = build(orch, [])
+    agent, llm, gen, planner = build(orch, [])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ABSTAINED and llm.calls_count == 0 and gen.calls == 0
     assert any("similarity" in r for r in state.abstain_reasons)
 
 
 def test_missing_code_never_calls_the_llm():
-    agent, llm, gen = build(StubOrchestrator([knowledge()]), [])
+    show("scenario", "knowledge found but the method source code was not")
+    orch = StubOrchestrator([knowledge()])
+    agent, llm, gen, planner = build(orch, [])
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ABSTAINED and llm.calls_count == 0
     assert "source code of the flagged method" in state.abstain_reasons
 
 
 def test_step_limit_abstains():
-    agent, llm, gen = build(StubOrchestrator([knowledge(), code()]), [SUPPORTED])
+    show("scenario", "step limit set to 1, so the loop cannot finish")
+    orch = StubOrchestrator([knowledge(), code()])
+    agent, llm, gen, planner = build(orch, [SUPPORTED])
     agent.max_steps = 1
     state = agent.run(F)
+    report(state, planner, llm, gen, orch)
     assert state.status == ABSTAINED and "step limit reached" in state.abstain_reasons
 
 
 if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
+    run_all(globals(), "Agent loop: retrieve -> check -> generate, or abstain")
