@@ -1,5 +1,3 @@
-"""AgentState bookkeeping (no database, no LLM).
-Run from repo root: python modules/rag/tests/test_agent_state.py"""
 import sys
 from pathlib import Path
 
@@ -19,7 +17,7 @@ def test_add_evidence_dedupes_and_sorts():
     assert s.add_evidence([Evidence("A", "knowledge", "a2", relevance_score=0.8, similarity=0.7),
                            Evidence("C", "graph", "c", relevance_score=0.1)]) == 1
     assert s.evidence_ids == ["B", "A", "C"]
-    assert next(e for e in s.evidence if e.evidence_id == "A").content == "a2"   # better score replaced it
+    assert next(e for e in s.evidence if e.evidence_id == "A").content == "a2" 
 
 
 def test_best_similarity_uses_knowledge_only():
