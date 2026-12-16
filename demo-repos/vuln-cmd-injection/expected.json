@@ -34,7 +34,15 @@
         "retrieval_any_of": [
           "CWE-78"
         ],
-        "fix_hint": "ProcessBuilder with an argument list, validate host"
+        "fix_hint": "ProcessBuilder with an argument list, validate host",
+        "fix_check": {
+          "must_match": [
+            "ProcessBuilder|exec\\(\\s*new\\s+String\\s*\\["
+          ],
+          "must_not_match": [
+            "\\\"ping -c 1 \\\"\\s*\\+\\s*host"
+          ]
+        }
       }
     }
   ]

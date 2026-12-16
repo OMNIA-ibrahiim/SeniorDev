@@ -49,7 +49,8 @@ def build_patch(finding: Finding, fixed_code: str, repo_root: Optional[Path]) ->
 
 
 def to_contract(result: AgentResult, finding: Finding, repo_root: Optional[Path] = None,
-                patch_artifact_id: Optional[str] = None) -> dict:
+                patch_artifact_id: Optional[str] = None, patch: Optional[str] = None) -> dict:
+    """patch: a ready unified diff (e.g. one that also adds imports); if None it is built from fixed_code."""
     abstained = result.verdict.status == "insufficient" or not result.fixed_code.strip()
     base = {"finding_id": finding.finding_id, "run_id": finding.run_id,
             "status": "abstained" if abstained else "answered",
@@ -62,6 +63,6 @@ def to_contract(result: AgentResult, finding: Finding, repo_root: Optional[Path]
     return {**base, "explanation": result.explanation,
             "citations": [citation(i) for i in result.verdict.supporting_evidence_ids],
             "fix_summary": result.explanation.split(". ")[0].rstrip(".") + ".",
-            "patch": build_patch(finding, result.fixed_code, repo_root),
+            "patch": patch if patch is not None else build_patch(finding, result.fixed_code, repo_root),
             "patch_artifact_id": patch_artifact_id, "required_test_ids": tests,
             "missing_information": []}

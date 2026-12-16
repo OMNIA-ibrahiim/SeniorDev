@@ -34,7 +34,15 @@
         "retrieval_any_of": [
           "CWE-79"
         ],
-        "fix_hint": "HTML-escape name before output"
+        "fix_hint": "HTML-escape name before output",
+        "fix_check": {
+          "must_match": [
+            "replace|escape|encode"
+          ],
+          "must_not_match": [
+            "\\+\\s*name\\s*\\+"
+          ]
+        }
       }
     }
   ]

@@ -31,7 +31,15 @@
         "retrieval_any_of": [
           "PERF-02"
         ],
-        "fix_hint": "copy blocked into a HashSet"
+        "fix_hint": "copy blocked into a HashSet",
+        "fix_check": {
+          "must_match": [
+            "Set<|HashSet"
+          ],
+          "must_not_match": [
+            "\\bblocked\\.contains"
+          ]
+        }
       }
     }
   ]

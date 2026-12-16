@@ -34,7 +34,14 @@
         "retrieval_any_of": [
           "CWE-22"
         ],
-        "fix_hint": "normalize the path and check it stays under BASE_DIR"
+        "fix_hint": "normalize the path and check it stays under BASE_DIR",
+        "fix_check": {
+          "must_match": [
+            "normalize|getCanonical|toRealPath",
+            "startsWith"
+          ],
+          "must_not_match": []
+        }
       }
     }
   ]

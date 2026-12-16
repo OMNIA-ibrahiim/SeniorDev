@@ -31,7 +31,15 @@
         "retrieval_any_of": [
           "PERF-03"
         ],
-        "fix_hint": "StringBuilder.append"
+        "fix_hint": "StringBuilder.append",
+        "fix_check": {
+          "must_match": [
+            "StringBuilder"
+          ],
+          "must_not_match": [
+            "\\+="
+          ]
+        }
       }
     }
   ]
