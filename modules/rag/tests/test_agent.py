@@ -155,8 +155,8 @@ def test_generation_always_rejected_abstains():
 
 
 def test_low_similarity_never_calls_the_llm():
-    show("scenario", "best knowledge similarity is 0.3, below the 0.6 gate")
-    orch = StubOrchestrator([knowledge(similarity=0.3), code()])
+    show("scenario", "best knowledge similarity is 0.2, below the 0.30 gate")
+    orch = StubOrchestrator([knowledge(similarity=0.2), code()])
     agent, llm, gen, planner = build(orch, [])
     state = agent.run(F)
     report(state, planner, llm, gen, orch)

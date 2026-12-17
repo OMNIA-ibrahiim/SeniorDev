@@ -19,13 +19,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
+from .agent.errors import FixRejected   # one exception type for the pipeline and the agent loop
+from .config import MIN_KNOWLEDGE_SIMILARITY
 from .contracts.result_out import to_contract
 from .models.evidence import Evidence
 from .models.finding import Finding
 from .models.verdict import AgentResult, Verdict
 from .retrieval.java_source import _PARSER
 
-ABSTAIN_SIMILARITY = 0.30    # CodeRankEmbed scale: relevant 0.33-0.63, off-topic <= 0.28 (bge was 0.655 / 0.537); rough, recheck with eval_ablation.py
+ABSTAIN_SIMILARITY = MIN_KNOWLEDGE_SIMILARITY   # one threshold for the pipeline and the agent loop (src/config.py)
 MAX_KNOWLEDGE_IN_PROMPT = 4
 MAX_CHARS_PER_ENTRY = 700
 
@@ -41,10 +43,6 @@ class Checks:
     dropped_citations: List[str] = field(default_factory=list)   # ids the model invented
     errors: List[str] = field(default_factory=list)
     llm_seconds: float = 0.0
-
-
-class FixRejected(Exception):
-    pass
 
 
 # ---------- prompt ----------
@@ -203,18 +201,119 @@ def _javac(repo_root: Path, rel_file: str, new_text: str) -> Optional[str]:
         return "\n".join(r.stderr.replace(str(work) + "/", "").splitlines()[:12])
 
 
+# ---------- generation (one attempt) ----------
+
+@dataclass
+class Fix:
+    """A fix that passed every check. Not verified: that is the Sandbox's job."""
+    answer: dict            # the model's JSON: explanation, evidence_ids, imports, fixed_method
+    original: str
+    new_text: str
+    code: Evidence          # the code evidence the fix replaces
+    checks: Checks
+
+
+class FixGenerator:
+    """One attempt: prompt -> LLM -> JSON, syntax, no-op, citation and javac checks.
+    Raises FixRejected with a message that is fed back to the model on the next attempt.
+    FixPipeline calls generate_fix(); the agent loop (src/agent/agent.py) calls generate(state)."""
+
+    def __init__(self, llm, repo_root: Optional[Path], use_evidence=True, compile_check=True):
+        self.llm = llm
+        self.repo = Path(repo_root) if repo_root else None
+        self.use_evidence, self.compile_check = use_evidence, compile_check
+
+    def generate(self, state) -> Fix:
+        """Agent-loop interface: the state carries the finding, the evidence and earlier rejections."""
+        chk = Checks(attempts=state.generation_attempts, best_similarity=state.best_similarity,
+                     errors=list(state.errors))
+        return self.generate_fix(state.finding, state.evidence, chk, state.errors[-1] if state.errors else None)
+
+    def generate_fix(self, finding: Finding, evidence: List[Evidence], chk: Checks, prior_error: str = None) -> Fix:
+        code = next((e for e in evidence if e.source == "code"), None)
+        if code is None or not self.repo:
+            raise FixRejected("source code of the flagged method is not available")
+        original = (self.repo / finding.file_path).read_text(errors="replace")
+        template = PROMPT if self.use_evidence else PROMPT_NO_EVIDENCE
+        prompt = template.format(
+            ftype=finding.finding_type, desc=finding.description, file=finding.file_path,
+            lines=f"{finding.line_number}-{finding.line_end or finding.line_number}",
+            numbered=_numbered(code.content, code.line_start), method=finding.method_name,
+            evidence=_evidence_block(evidence))
+        if prior_error:
+            prompt += RETRY.format(error=prior_error)
+        t0 = time.time()
+        raw = self.llm.generate(prompt)
+        chk.llm_seconds += round(time.time() - t0, 1)
+        answer = _parse_json(raw)
+        chk.json_ok = True
+        _check_syntax(answer["fixed_method"], finding.method_name)
+        chk.syntax_ok = True
+        new_text = _apply(original, code.line_start, code.line_end, answer["fixed_method"], answer["imports"])
+        if re.sub(r"\s+", "", new_text) == re.sub(r"\s+", "", original):
+            raise FixRejected("fixed_method is identical to the original; it must fix the problem.")
+        if self.use_evidence:
+            known = {e.evidence_id for e in evidence}
+            chk.cited = [i for i in answer["evidence_ids"] if i in known]
+            chk.dropped_citations = [i for i in answer["evidence_ids"] if i not in known]
+            if not chk.cited:
+                raise FixRejected("evidence_ids must contain at least one id from the [brackets] above.")
+        if self.compile_check:
+            err = _javac(self.repo, finding.file_path, new_text)
+            chk.compiles = err is None if shutil.which("javac") else None
+            if err:
+                raise FixRejected(f"The patched file does not compile:\n{err}")
+        return Fix(answer, original, new_text, code, chk)
+
+
+# ---------- contract output ----------
+
+def confidence(chk: Checks, use_evidence=True) -> float:
+    """Heuristic placeholder until the confidence estimator exists: evidence strength,
+    times the share of real citations, lowered if a retry was needed."""
+    n = len(chk.cited) + len(chk.dropped_citations)
+    cite = len(chk.cited) / n if n else 1.0
+    sim = min(1.0, chk.best_similarity) if use_evidence else 0.5
+    return round(sim * cite * (1.0 if chk.attempts == 1 else 0.85), 2)
+
+
+def abstain_contract(finding, repo, chk: Checks, evidence_ids: List[str], missing: List[str]) -> dict:
+    result = AgentResult(finding.finding_id, Verdict("insufficient", "; ".join(missing),
+                         missing_information=missing), 0.0, "", "")
+    return {**to_contract(result, finding, repo), "checks": chk.__dict__, "evidence_ids": evidence_ids}
+
+
+def fix_contract(finding, repo, fix: Fix, evidence_ids: List[str], use_evidence=True, extra_support=()) -> dict:
+    chk = fix.checks
+    patch = "".join(difflib.unified_diff(fix.original.splitlines(keepends=True), fix.new_text.splitlines(keepends=True),
+                                         fromfile=f"a/{finding.file_path}", tofile=f"b/{finding.file_path}"))
+    cited = list(dict.fromkeys([*(chk.cited if use_evidence else []), *extra_support, fix.code.evidence_id]))
+    answer = fix.answer
+    result = AgentResult(finding.finding_id,
+                         Verdict("supported", answer["explanation"], supporting_evidence_ids=cited),
+                         confidence(chk, use_evidence), answer["explanation"] or "Fix proposed.", answer["fixed_method"])
+    out = to_contract(result, finding, repo, patch=patch)
+    out["fixed_method"] = answer["fixed_method"]
+    return {**out, "checks": chk.__dict__, "evidence_ids": evidence_ids}
+
+
 # ---------- pipeline ----------
 
 class FixPipeline:
+    """Thin pipeline: retrieve -> evidence gate -> generate (retry once with the error) -> contract.
+    The agent loop version of the same steps is src/agent/runner.py:AgentPipeline."""
+
     def __init__(self, llm, orchestrator, repo_root: Optional[Path], max_attempts=2,
                  abstain_similarity=ABSTAIN_SIMILARITY, use_evidence=True, compile_check=True):
-        self.llm, self.orch = llm, orchestrator
+        self.orch = orchestrator
         self.repo = Path(repo_root) if repo_root else None
         self.max_attempts, self.threshold = max_attempts, abstain_similarity
-        self.use_evidence, self.compile_check = use_evidence, compile_check
+        self.use_evidence = use_evidence
+        self.generator = FixGenerator(llm, self.repo, use_evidence, compile_check)
 
     def run(self, finding: Finding) -> dict:
         evidence = self.orch.retrieve(finding)
+        ids = [e.evidence_id for e in evidence]
         chk = Checks()
         knowledge = [e for e in evidence if e.source == "knowledge"]
         code = next((e for e in evidence if e.source == "code"), None)
@@ -227,73 +326,19 @@ class FixPipeline:
         if code is None or not self.repo:
             missing.append("source code of the flagged method")
         if missing:
-            return self._abstain(finding, chk, evidence, missing)
+            return abstain_contract(finding, self.repo, chk, ids, missing)
 
-        # 2. generate + check, with one retry that shows the model its error
-        src_file = self.repo / finding.file_path
-        original = src_file.read_text(errors="replace")
-        template = PROMPT if self.use_evidence else PROMPT_NO_EVIDENCE
-        base_prompt = template.format(
-            ftype=finding.finding_type, desc=finding.description, file=finding.file_path,
-            lines=f"{finding.line_number}-{finding.line_end or finding.line_number}",
-            numbered=_numbered(code.content, code.line_start), method=finding.method_name,
-            evidence=_evidence_block(evidence))
-        known_ids = {e.evidence_id for e in evidence}
-        prompt, answer, new_text = base_prompt, None, None
-        while chk.attempts < self.max_attempts:
+        # 2. generate + check, with a retry that shows the model its error
+        fix, error = None, None
+        while fix is None and chk.attempts < self.max_attempts:
             chk.attempts += 1
-            t0 = time.time()
-            raw = self.llm.generate(prompt)
-            chk.llm_seconds += round(time.time() - t0, 1)
             try:
-                answer = _parse_json(raw)
-                chk.json_ok = True
-                _check_syntax(answer["fixed_method"], finding.method_name)
-                chk.syntax_ok = True
-                new_text = _apply(original, code.line_start, code.line_end, answer["fixed_method"], answer["imports"])
-                if re.sub(r"\s+", "", new_text) == re.sub(r"\s+", "", original):
-                    raise FixRejected("fixed_method is identical to the original; it must fix the problem.")
-                if self.use_evidence:
-                    chk.cited = [i for i in answer["evidence_ids"] if i in known_ids]
-                    chk.dropped_citations = [i for i in answer["evidence_ids"] if i not in known_ids]
-                    if not chk.cited:
-                        raise FixRejected("evidence_ids must contain at least one id from the [brackets] above.")
-                if self.compile_check:
-                    err = _javac(self.repo, finding.file_path, new_text)
-                    chk.compiles = err is None if shutil.which("javac") else None
-                    if err:
-                        raise FixRejected(f"The patched file does not compile:\n{err}")
-                break
+                fix = self.generator.generate_fix(finding, evidence, chk, error)
             except FixRejected as e:
-                chk.errors.append(" ".join(str(e).split())[:300])
-                answer, new_text = None, None
-                prompt = base_prompt + RETRY.format(error=e)
-        if answer is None:
-            return self._abstain(finding, chk, evidence, [f"model gave no acceptable fix: {chk.errors[-1]}"])
+                error = str(e)
+                chk.errors.append(" ".join(error.split())[:300])
+        if fix is None:
+            return abstain_contract(finding, self.repo, chk, ids, [f"model gave no acceptable fix: {chk.errors[-1]}"])
 
         # 3. contract
-        patch = "".join(difflib.unified_diff(original.splitlines(keepends=True), new_text.splitlines(keepends=True),
-                                             fromfile=f"a/{finding.file_path}", tofile=f"b/{finding.file_path}"))
-        code_id = code.evidence_id
-        cited = chk.cited if self.use_evidence else []
-        cited = cited + ([code_id] if code_id not in cited else [])
-        result = AgentResult(finding.finding_id,
-                             Verdict("supported", answer["explanation"], supporting_evidence_ids=cited),
-                             self._confidence(chk), answer["explanation"] or "Fix proposed.", answer["fixed_method"])
-        out = to_contract(result, finding, self.repo, patch=patch)
-        out["fixed_method"] = answer["fixed_method"]
-        return {**out, "checks": chk.__dict__, "evidence_ids": [e.evidence_id for e in evidence]}
-
-    def _confidence(self, chk: Checks) -> float:
-        """Heuristic placeholder until the confidence estimator exists: evidence strength,
-        times the share of real citations, lowered if a retry was needed."""
-        n = len(chk.cited) + len(chk.dropped_citations)
-        cite = len(chk.cited) / n if n else 1.0
-        sim = min(1.0, chk.best_similarity) if self.use_evidence else 0.5
-        return round(sim * cite * (1.0 if chk.attempts == 1 else 0.85), 2)
-
-    def _abstain(self, finding, chk, evidence, missing):
-        result = AgentResult(finding.finding_id, Verdict("insufficient", "; ".join(missing),
-                             missing_information=missing), 0.0, "", "")
-        out = to_contract(result, finding, self.repo)
-        return {**out, "checks": chk.__dict__, "evidence_ids": [e.evidence_id for e in evidence]}
+        return fix_contract(finding, self.repo, fix, ids, self.use_evidence)
