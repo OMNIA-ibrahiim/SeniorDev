@@ -37,8 +37,17 @@ jobs:
             -c "CREATE EXTENSION IF NOT EXISTS vector;" \
             -c "SELECT extversion FROM pg_extension WHERE extname='vector';"
 
-      - name: RAG embedding config matches the DB migrations
-        run: python3 modules/rag/tests/test_embedding_dim.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # no database, no LLM, no torch: stub retrievers and a mock LLM; javac and git come with the runner
+      - name: RAG tests
+        run: |
+          pip install tree-sitter tree-sitter-java
+          for t in test_embedding_dim test_pipeline test_agent test_agent_state test_agent_pipeline test_fix_extras test_contracts test_code_graph test_demo_repos; do
+            echo "== $t"; python modules/rag/tests/$t.py
+          done
 
       # TODO: replace once the stack is in place
       - name: Lint

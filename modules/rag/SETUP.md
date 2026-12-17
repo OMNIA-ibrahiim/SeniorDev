@@ -27,7 +27,7 @@ results are cached in `data/cve_cache/`, delete it to refetch) and
 - Settings live in `src/knowledge/embedding_config.py` (model, 768 dimensions, query prefix).
 - The **first** run downloads about 550 MB from the Hugging Face hub; afterwards `load_model()` uses the local copy
   and needs no network. The model ships its own modeling code, so it is loaded with `trust_remote_code=True`
-  (that executes code from the model repository: acceptable for this model, pin a revision before production use).
+  (that executes code from the model repository). The revision is pinned in `embedding_config.py`; bump it on purpose and rerun `eval_models.py` and the KB build.
 - It needs `einops` and **`transformers` < 5**. With transformers 5 it fails with
   `'NomicBertModel' object has no attribute 'get_extended_attention_mask'`: `pip install -r requirements.txt` fixes it.
 - The database column is `vector(768)`. An older database (384, bge-small) is upgraded by migration
@@ -39,16 +39,18 @@ results are cached in `data/cve_cache/`, delete it to refetch) and
 ## Checks (from the repo root, venv active)
 
 ```bash
-python modules/rag/tests/test_embedding_dim.py --model --db  # config, migrations, model output and db column agree (CI runs it without the flags)
+python modules/rag/tests/test_embedding_dim.py --model --db  # config, migrations, model output and db column agree (CI runs it without the flags, together with the other no-db tests)
 python modules/rag/tests/eval_retrieval.py                 # knowledge retrieval, expects hit@3 = 12/12
 python modules/rag/tests/test_pipeline.py                  # fix pipeline, mock LLM, no db
 python modules/rag/tests/test_agent.py                     # agent loop pieces, no db
 python modules/rag/tests/test_agent_pipeline.py            # agent loop + generator + contract, mock LLM, no db
+python modules/rag/tests/test_fix_extras.py                # helper evidence, extra members, confidence, patch applies
 python modules/rag/tests/test_contracts.py                 # findings in, contract output out
 python modules/rag/tests/test_code_graph.py                # code + call-graph evidence
 python modules/rag/tests/test_demo_repos.py --knowledge    # all demo repos end to end
 python modules/rag/tests/eval_ablation.py                  # dense / lexical / hybrid / section prior, 50 queries
 python modules/rag/tests/eval_models.py --verbose          # bge-small vs CodeRankEmbed, no db (cached embeddings)
+python modules/rag/tests/eval_near_topic.py                # out-of-scope findings must be gated or refuted (db + Ollama)
 ```
 
 Run retrieval on findings:

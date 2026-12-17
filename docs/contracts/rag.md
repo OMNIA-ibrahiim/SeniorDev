@@ -35,7 +35,7 @@ One object per `finding_id` (section 5.7).
 | `explanation` | string \| null | Explanation grounded in the evidence |
 | `citations` | list | `{type: cwe\|cve\|code\|reference, ref, detail}` |
 | `fix_summary` | string \| null | One sentence |
-| `patch` | string \| null | Unified diff against the original file |
+| `patch` | string \| null | Unified diff against the original file; applies with `git apply -p1` from the repo root (checked in `tests/test_fix_extras.py`) |
 | `patch_artifact_id` | string \| null | Filled once the artifacts table exists |
 | `required_test_ids` | list of string | Ids from the Sandbox test catalog (proposed names, to be confirmed) |
 | `fix_confidence` | number | Confidence in the fix (0..1) |
