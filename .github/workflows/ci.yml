@@ -37,6 +37,9 @@ jobs:
             -c "CREATE EXTENSION IF NOT EXISTS vector;" \
             -c "SELECT extversion FROM pg_extension WHERE extname='vector';"
 
+      - name: RAG embedding config matches the DB migrations
+        run: python3 modules/rag/tests/test_embedding_dim.py
+
       # TODO: replace once the stack is in place
       - name: Lint
         run: echo "add linter here"

@@ -9,13 +9,18 @@ load_dotenv()
 from pgvector.psycopg import register_vector
 from sentence_transformers import SentenceTransformer
 
-MODEL = "nomic-ai/CodeRankEmbed"   # 768-dim, 8192-token context; documents need no prefix
-DIM = 768                          # must match vector(DIM) in infra/db/migrations
-QUERY_PREFIX = "Represent this query for searching relevant code: "
+try:   # imported as a module (search.py) or run as a script (build_kb.sh)
+    from .embedding_config import DIM, MODEL, QUERY_PREFIX, TRUST_REMOTE_CODE  # noqa: F401  (re-exported for search.py)
+except ImportError:
+    from embedding_config import DIM, MODEL, QUERY_PREFIX, TRUST_REMOTE_CODE  # noqa: F401
 
 
 def load_model():
-    return SentenceTransformer(MODEL, trust_remote_code=True)
+    """Use the local copy when there is one (no network round trips or timeouts); download only the first time."""
+    try:
+        return SentenceTransformer(MODEL, trust_remote_code=TRUST_REMOTE_CODE, local_files_only=True)
+    except Exception:   # not cached yet (OSError / LocalEntryNotFoundError, depending on versions)
+        return SentenceTransformer(MODEL, trust_remote_code=TRUST_REMOTE_CODE)
 
 
 def connect():
@@ -37,7 +42,7 @@ def main(path):
     vecs = model.encode(texts, batch_size=16, normalize_embeddings=True, show_progress_bar=True)
     with connect() as conn, conn.cursor() as cur:
         for r, v in zip(rows, vecs):
-            meta = {k: r[k] for k in ("section",) if k in r}
+            meta = {k: r[k] for k in ("section", "url", "published") if k in r}
             cur.execute(
                 """INSERT INTO kb_entries (source_ref, kind, cwe_id, title, text, metadata, embedding)
                    VALUES (%s,%s,%s,%s,%s,%s,%s)
