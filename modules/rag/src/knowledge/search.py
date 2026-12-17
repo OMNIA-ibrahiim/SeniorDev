@@ -9,10 +9,8 @@ import re
 import sys
 from typing import List, Optional, Union
 
-from sentence_transformers import SentenceTransformer
-from .load_kb import connect, MODEL
+from .load_kb import connect, load_model, QUERY_PREFIX
 
-QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 _model = None
 
 _FILTER = "(%s::text IS NULL OR cwe_id = %s) AND (%s::text[] IS NULL OR kind = ANY(%s::text[]))"
@@ -21,7 +19,7 @@ _FILTER = "(%s::text IS NULL OR cwe_id = %s) AND (%s::text[] IS NULL OR kind = A
 def _embed(q):
     global _model
     if _model is None:
-        _model = SentenceTransformer(MODEL)
+        _model = load_model()
     return _model.encode(QUERY_PREFIX + q, normalize_embeddings=True)
 
 

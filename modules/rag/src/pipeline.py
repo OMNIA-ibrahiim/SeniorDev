@@ -25,7 +25,7 @@ from .models.finding import Finding
 from .models.verdict import AgentResult, Verdict
 from .retrieval.java_source import _PARSER
 
-ABSTAIN_SIMILARITY = 0.6     # first estimate from eval: relevant >= 0.655, off-topic <= 0.537 (22 queries)
+ABSTAIN_SIMILARITY = 0.30    # CodeRankEmbed scale: relevant 0.33-0.63, off-topic <= 0.28 (bge was 0.655 / 0.537); rough, recheck with eval_ablation.py
 MAX_KNOWLEDGE_IN_PROMPT = 4
 MAX_CHARS_PER_ENTRY = 700
 

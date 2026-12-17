@@ -7,17 +7,31 @@ from pathlib import Path
 import requests
 
 URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
-CWES = ["CWE-89", "CWE-79", "CWE-78", "CWE-22"]
-PER_CWE = 40
+CWES = ["CWE-89", "CWE-79", "CWE-78", "CWE-22"]   # delete data/cve_cache/ to refetch after changing PER_CWE
+PER_CWE = 300        # CVEs kept per CWE (NVD pages of PAGE)
+PAGE = 100
 CACHE = Path("data/cve_cache")
 
 
 def fetch(cwe, tries=5):
+    out = []
+    for start in range(0, PER_CWE, PAGE):
+        page, total = fetch_page(cwe, start, tries)
+        if page is None:
+            return None if not out else out
+        out += page
+        if start + PAGE >= total:
+            break
+        time.sleep(7 if not os.getenv("NVD_API_KEY") else 1)
+    return out
+
+
+def fetch_page(cwe, start, tries):
     headers = {"apiKey": os.environ["NVD_API_KEY"]} if os.getenv("NVD_API_KEY") else {}
     for attempt in range(1, tries + 1):
         try:
             r = requests.get(URL, params={"cweId": cwe, "keywordSearch": "java",
-                                          "resultsPerPage": PER_CWE},
+                                          "resultsPerPage": PAGE, "startIndex": start},
                              headers=headers, timeout=(10, 120))
             r.raise_for_status()
             break
@@ -26,7 +40,7 @@ def fetch(cwe, tries=5):
             print(f"  {cwe} attempt {attempt}/{tries} failed ({type(e).__name__}); retry in {wait}s")
             time.sleep(wait)
     else:
-        return None
+        return None, 0
     out = []
     for v in r.json().get("vulnerabilities", []):
         cve = v["cve"]
@@ -34,7 +48,7 @@ def fetch(cwe, tries=5):
         if desc:
             out.append({"kind": "cve", "cwe_id": cwe, "title": cve["id"], "source_ref": cve["id"],
                         "text": desc, "section": "nvd", "published": cve.get("published", "")[:10]})
-    return out
+    return out, r.json().get("totalResults", 0)
 
 
 if __name__ == "__main__":

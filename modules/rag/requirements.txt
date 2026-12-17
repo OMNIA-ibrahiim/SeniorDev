@@ -10,6 +10,8 @@ duckduckgo-search
 # install CPU torch first: pip install torch --index-url https://download.pytorch.org/whl/cpu
 psycopg[binary]
 pgvector
-sentence-transformers
+sentence-transformers>=3,<6   # CodeRankEmbed remote code needs transformers 4.x (<5)
+transformers>=4.51,<5
+einops              # needed by CodeRankEmbed (trust_remote_code)
 lxml
 requests

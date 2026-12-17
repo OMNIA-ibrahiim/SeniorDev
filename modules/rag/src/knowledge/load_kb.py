@@ -9,7 +9,13 @@ load_dotenv()
 from pgvector.psycopg import register_vector
 from sentence_transformers import SentenceTransformer
 
-MODEL = "BAAI/bge-small-en-v1.5"  # 384-dim; documents need no prefix
+MODEL = "nomic-ai/CodeRankEmbed"   # 768-dim, 8192-token context; documents need no prefix
+DIM = 768                          # must match vector(DIM) in infra/db/migrations
+QUERY_PREFIX = "Represent this query for searching relevant code: "
+
+
+def load_model():
+    return SentenceTransformer(MODEL, trust_remote_code=True)
 
 
 def connect():
@@ -26,9 +32,9 @@ def connect():
 
 def main(path):
     rows = [json.loads(l) for l in open(path) if l.strip()]
-    model = SentenceTransformer(MODEL)
+    model = load_model()
     texts = [f'{r.get("title","")}. {r["text"]}' for r in rows]
-    vecs = model.encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=True)
+    vecs = model.encode(texts, batch_size=16, normalize_embeddings=True, show_progress_bar=True)
     with connect() as conn, conn.cursor() as cur:
         for r, v in zip(rows, vecs):
             meta = {k: r[k] for k in ("section",) if k in r}

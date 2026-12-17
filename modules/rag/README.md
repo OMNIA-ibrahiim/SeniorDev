@@ -24,7 +24,7 @@ python modules/rag/run_pipeline.py --demo --no-evidence   # baseline: same model
 
 `src/pipeline.py` is a thin end-to-end path until the agent loop in `src/agent/` is ready:
 1. retrieve knowledge + code + call-graph evidence;
-2. abstain without calling the LLM if the best knowledge similarity is below 0.6 or the method source is missing;
+2. abstain without calling the LLM if the best knowledge similarity is below 0.30 or the method source is missing;
 3. ask the LLM for JSON: explanation, evidence ids, imports, fixed method;
 4. reject and retry once (the error is shown to the model) if the JSON is invalid, the method does not parse,
    no real evidence id is cited, or the patched file does not compile (`javac` in a temporary copy);

@@ -5,6 +5,9 @@ from pathlib import Path
 from lxml import etree
 
 SUPPORTED = {"89": "SQL Injection", "79": "XSS", "78": "OS Command Injection", "22": "Path Traversal"}
+# related child/variant weaknesses, indexed under their parent's cwe_id so the cwe filter still finds them
+CHILDREN = {"89": ["564", "943"], "79": ["80"], "78": ["77", "88"], "22": []}   # narrow variants (CWE-24..41) crowd out the parent
+PARENT = {c: p for p, cs in CHILDREN.items() for c in cs} | {p: p for p in SUPPORTED}
 
 
 def text_of(el) -> str:
@@ -19,10 +22,10 @@ def parse(xml_path: str):
     chunks = []
     for w in tree.iterfind(".//c:Weakness", ns):
         cwe = w.get("ID")
-        if cwe not in SUPPORTED:
+        if cwe not in PARENT:
             continue
         name = w.get("Name")
-        base = {"cwe_id": f"CWE-{cwe}", "title": name}
+        base = {"cwe_id": f"CWE-{PARENT[cwe]}", "title": name}
 
         def add(section, text):
             if text:
@@ -31,6 +34,12 @@ def parse(xml_path: str):
 
         add("description", text_of(w.find("c:Description", ns)))
         add("extended_description", text_of(w.find("c:Extended_Description", ns)))
+        add("background", text_of(w.find("c:Background_Details", ns)))
+        add("consequences", " ".join(f"{text_of(c.find('c:Scope', ns))}: {text_of(c.find('c:Note', ns))}"
+                                     for c in w.iterfind(".//c:Common_Consequences/c:Consequence", ns)
+                                     if c.find("c:Note", ns) is not None))
+        for i, d in enumerate(w.iterfind(".//c:Detection_Methods/c:Detection_Method", ns)):
+            add(f"detection_{i}", text_of(d.find("c:Description", ns)))
         for i, m in enumerate(w.iterfind(".//c:Potential_Mitigations/c:Mitigation", ns)):
             add(f"mitigation_{i}", text_of(m.find("c:Description", ns)))
         for i, ex in enumerate(w.iterfind(".//c:Demonstrative_Examples/c:Demonstrative_Example", ns)):

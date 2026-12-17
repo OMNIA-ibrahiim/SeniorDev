@@ -60,7 +60,7 @@ if shutil.which("javac"):
 
 # 2. weak evidence: abstain without calling the LLM
 llm = MockLLMClient([GOOD])
-out = FixPipeline(llm, StubRetriever(0.4), REPO).run(finding)
+out = FixPipeline(llm, StubRetriever(0.2), REPO).run(finding)
 assert out["status"] == "abstained" and llm.calls_count == 0 and out["patch"] is None
 assert "similarity" in out["missing_information"][0]
 

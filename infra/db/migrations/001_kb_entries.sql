@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS kb_entries (
     title       TEXT,
     text        TEXT NOT NULL,
     metadata    JSONB DEFAULT '{}'::jsonb,
-    embedding   vector(384),
+    embedding   vector(768),
     tsv         tsvector GENERATED ALWAYS AS
                 (to_tsvector('english', coalesce(title,'') || ' ' || text)) STORED
 );
