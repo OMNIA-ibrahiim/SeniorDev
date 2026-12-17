@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
-from src.knowledge.embedding_config import DIM, MODEL, QUERY_PREFIX  # noqa: E402
+from src.knowledge.embedding_config import DIM, MODEL, QUERY_PREFIX, REVISION  # noqa: E402
 
 # 1. the last migration that mentions vector(N) decides the column size
 declared = [(f.name, int(m)) for f in sorted((ROOT / "infra/db/migrations").glob("*.sql"))
@@ -22,6 +22,7 @@ assert re.search(r"(?m)^\s*DROP INDEX|atttypmod", (ROOT / "infra/db/migrations/0
 
 # 2. the prefix and model name are what the model card asks for
 assert MODEL == "nomic-ai/CodeRankEmbed" and QUERY_PREFIX.startswith("Represent this query for searching relevant code")
+assert re.fullmatch(r"[0-9a-f]{40}", REVISION), "REVISION must be a full commit hash, not a branch name"
 print(f"config ok: {MODEL}, {DIM}-dim, migrations {[n for n, _ in declared]}")
 
 if "--model" in sys.argv:

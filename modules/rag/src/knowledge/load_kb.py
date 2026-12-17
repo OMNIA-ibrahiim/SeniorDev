@@ -10,17 +10,17 @@ from pgvector.psycopg import register_vector
 from sentence_transformers import SentenceTransformer
 
 try:   # imported as a module (search.py) or run as a script (build_kb.sh)
-    from .embedding_config import DIM, MODEL, QUERY_PREFIX, TRUST_REMOTE_CODE  # noqa: F401  (re-exported for search.py)
+    from .embedding_config import DIM, MODEL, QUERY_PREFIX, REVISION, TRUST_REMOTE_CODE  # noqa: F401  (re-exported for search.py)
 except ImportError:
-    from embedding_config import DIM, MODEL, QUERY_PREFIX, TRUST_REMOTE_CODE  # noqa: F401
+    from embedding_config import DIM, MODEL, QUERY_PREFIX, REVISION, TRUST_REMOTE_CODE  # noqa: F401
 
 
 def load_model():
     """Use the local copy when there is one (no network round trips or timeouts); download only the first time."""
     try:
-        return SentenceTransformer(MODEL, trust_remote_code=TRUST_REMOTE_CODE, local_files_only=True)
+        return SentenceTransformer(MODEL, trust_remote_code=TRUST_REMOTE_CODE, revision=REVISION, local_files_only=True)
     except Exception:   # not cached yet (OSError / LocalEntryNotFoundError, depending on versions)
-        return SentenceTransformer(MODEL, trust_remote_code=TRUST_REMOTE_CODE)
+        return SentenceTransformer(MODEL, trust_remote_code=TRUST_REMOTE_CODE, revision=REVISION)
 
 
 def connect():
