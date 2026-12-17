@@ -20,8 +20,8 @@ correct pipeline should find (callers, snippet text, retrieval hits, fix hint).
 | `vuln-false-positive` | security | scanner flags a query that is already a `PreparedStatement`: the pipeline should abstain | CWE-89 |
 
 `vuln-false-positive` has `expect_abstain` in its `expect` block: `run_pipeline.py` counts an abstain as the correct result.
-`vuln-xss-helper` is a stretch case: the helper class is not part of the evidence the model sees yet, so a fix that
-writes its own escaping passes the fix check too.
+`vuln-xss-helper` checks helper reuse: `HelperRetriever` shows the model `demo.util.HtmlEscaper.escape` as evidence,
+and the fix check only passes if the fix calls it (which also needs the import).
 
 The line numbers in `expected.json` were computed from the files. If you edit a Java file, update them.
 Larger real-world repos: link them here instead of copying.

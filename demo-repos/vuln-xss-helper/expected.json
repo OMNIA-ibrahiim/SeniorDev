@@ -34,10 +34,10 @@
         "retrieval_any_of": [
           "CWE-79"
         ],
-        "fix_hint": "escape author and body; the project already has demo.util.HtmlEscaper.escape (needs an import, not shown to the model yet: a gap in the evidence, not in the fix check)",
+        "fix_hint": "reuse the project's demo.util.HtmlEscaper.escape for author and body (shown to the model as helper evidence; needs the import)",
         "fix_check": {
           "must_match": [
-            "HtmlEscaper\\.escape|escape|encode|replace"
+            "HtmlEscaper\\.escape"
           ],
           "must_not_match": [
             "\\+\\s*(author|body)\\s*\\+"

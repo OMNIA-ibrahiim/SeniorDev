@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .agent.errors import FixRejected   # one exception type for the pipeline and the agent loop
-from .config import MIN_KNOWLEDGE_SIMILARITY
+from .config import MIN_KNOWLEDGE_SIMILARITY, STRONG_KNOWLEDGE_SIMILARITY
 from .contracts.result_out import to_contract
 from .models.evidence import Evidence
 from .models.finding import Finding
@@ -42,6 +42,7 @@ class Checks:
     cited: List[str] = field(default_factory=list)
     dropped_citations: List[str] = field(default_factory=list)   # ids the model invented
     errors: List[str] = field(default_factory=list)
+    rejected: List[str] = field(default_factory=list)   # raw model answers that were rejected (first 2, 1500 chars)
     llm_seconds: float = 0.0
 
 
@@ -62,12 +63,17 @@ Flagged lines: {lines} in {file}
 {evidence}
 
 ## Your answer
-Return one JSON object with exactly these keys:
+Reply in exactly two parts and nothing else.
+Part 1: one JSON object with exactly these keys (no code inside it):
   "explanation": 2-3 sentences: why the code is a problem and how the fix solves it,
   "evidence_ids": list of the evidence ids (from the brackets above) that support your explanation,
-  "imports": list of fully qualified classes the fix needs that are not imported yet, e.g. ["java.util.HashSet"],
-  "fixed_method": the complete fixed method `{method}`, same signature, valid Java, no line numbers, no markdown.
-Keep the behaviour the same except for the fix. Do not add new methods unless the fix needs a small private helper.
+  "imports": list of fully qualified classes the fix needs that are not imported yet, e.g. ["java.util.HashSet"].
+Part 2: the complete fixed method `{method}` in one ```java code block: same signature, valid Java, no line numbers.
+If the fix needs a new field or a small private helper method in the class, put that declaration in the same code
+block, before the method (never inside the method).
+Keep the behaviour the same except for the fix. Use only classes from the JDK, from the file's existing imports or
+named in the evidence: do not import libraries or packages that you are not sure exist, and do not invent classes.
+If the evidence lists a helper that already exists in this project, prefer it to writing your own (add its class to "imports").
 """
 
 PROMPT_NO_EVIDENCE = PROMPT.replace("Use ONLY the evidence given. Every evidence item has an id in [brackets].\n", "") \
@@ -77,7 +83,7 @@ RETRY = """
 
 ## Your previous answer was rejected
 {error}
-Return the corrected JSON object."""
+Answer again in the same two parts: the JSON object, then the ```java block."""
 
 
 def _numbered(code: str, start: int) -> str:
@@ -94,18 +100,83 @@ def _evidence_block(evidence: List[Evidence]) -> str:
 
 # ---------- checks ----------
 
-def _parse_json(text: str) -> dict:
+_FENCE = re.compile(r"```([A-Za-z0-9_+-]*)[ \t]*\n(.*?)```", re.S)
+# a one-line static field with an initializer: illegal inside a method body, so it belongs next to the method
+_STATIC_FIELD = re.compile(r"^[ \t]*(?:(?:private|public|protected)[ \t]+)?static[ \t]+[^\n(]*=[^\n]*;[ \t]*$", re.M)
+
+
+def _first_json_object(text: str):
+    dec, i = json.JSONDecoder(), text.find("{")
+    while i != -1:
+        try:
+            obj, _ = dec.raw_decode(text[i:])
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+        i = text.find("{", i + 1)
+    return None
+
+
+def _split_members(block: str, method_name: str):
+    """A code block with the fixed method and maybe a new field / helper: (method source, [other members], [imports]).
+    Small models often return the whole file (imports + class); then the imports and the class body are used."""
+    imports = []
+    whole = _PARSER.parse(block.encode())
+    top = whole.root_node
+    if not top.has_error and any(c.type == "class_declaration" for c in top.children):
+        imports = [c.text.decode().replace("import ", "").strip(" ;") for c in top.children
+                   if c.type == "import_declaration"]
+        cls = next(c for c in top.children if c.type == "class_declaration")
+        body = cls.child_by_field_name("body")
+    else:
+        tree = _PARSER.parse(f"class __X {{\n{block}\n}}".encode())
+        if tree.root_node.has_error:
+            raise FixRejected("fixed_method is not valid Java (parser error). Return the whole method, balanced braces.")
+        body = next((c for c in tree.root_node.children if c.type == "class_declaration"), None)
+        body = body.child_by_field_name("body") if body is not None else None
+    target, extras, names = None, [], []
+    for n in (body.children if body is not None else []):
+        if n.type in ("method_declaration", "constructor_declaration"):
+            name = n.child_by_field_name("name").text.decode()
+            names.append(name)
+            if target is None and (not method_name or name == method_name):
+                target = n.text.decode()
+                continue
+        if n.type in ("method_declaration", "constructor_declaration", "field_declaration"):
+            extras.append(n.text.decode())
+    if target is None:
+        raise FixRejected(f"The code block must contain the method `{method_name}`, found {names or 'no method'}.")
+    return target, extras, imports
+
+
+def _parse_answer(text: str, method_name: str) -> dict:
+    """Part 1 (JSON: explanation, evidence_ids, imports) + part 2 (```java block: the method and any new members).
+    Also accepts the older single-JSON form with "fixed_method" / "extra_members"."""
     text = text.strip()
-    m = re.search(r"\{.*\}", text, re.S)          # tolerate ```json fences or chatter around it
-    try:
-        obj = json.loads(m.group(0) if m else text)
-    except (json.JSONDecodeError, AttributeError) as e:
-        raise FixRejected(f"The answer was not valid JSON ({e}).")
+    obj = _first_json_object(text)
+    if obj is None:
+        raise FixRejected("The answer was not valid JSON (no JSON object found). Part 1 must be a JSON object, part 2 a ```java block.")
+    extras = obj.get("extra_members") or []
+    extras = list(extras) if isinstance(extras, list) else [extras]
     fm = obj.get("fixed_method")
-    if not isinstance(fm, str) or not fm.strip():
-        raise FixRejected('"fixed_method" is missing or empty.')
-    fm = re.sub(r"^```\w*\n|\n```\s*$", "", fm.strip())
+    if isinstance(fm, str) and fm.strip():
+        fm = re.sub(r"^```\w*\n|\n```\s*$", "", fm.strip())
+    else:
+        block = next((c.strip("\n") for lang, c in _FENCE.findall(text)
+                      if lang.lower() != "json" and not c.lstrip().startswith("{")), None)
+        if not block or not block.strip():
+            raise FixRejected("Part 2 is missing: put the complete fixed method in a ```java code block after the JSON object.")
+        fm, found, block_imports = _split_members(block, method_name)
+        extras += found
+        obj["imports"] = list(obj.get("imports") or []) + block_imports
+    first, _, rest = fm.partition("\n")             # static fields written inside the method body are moved out
+    hoisted = [m.group(0).strip() for m in _STATIC_FIELD.finditer(rest)]
+    if hoisted:
+        fm = first + "\n" + _STATIC_FIELD.sub("", rest)
+        extras += hoisted
     obj["fixed_method"] = fm
+    obj["extra_members"] = [str(x).strip() for x in extras if str(x).strip()]
     obj["explanation"] = str(obj.get("explanation") or "").strip()
     obj["evidence_ids"] = [str(i).strip("[] ") for i in obj.get("evidence_ids") or []]
     obj["imports"] = [str(i).replace("import ", "").strip(" ;") for i in obj.get("imports") or []]
@@ -126,6 +197,33 @@ def _check_syntax(fixed_method: str, method_name: str):
     walk(tree.root_node)
     if method_name and method_name not in names:
         raise FixRejected(f"fixed_method must contain the method `{method_name}`, found {names or 'no method'}.")
+
+
+_JAVA_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
+_ESCAPE_PAIR = re.compile(r"\\(.)", re.S)
+
+
+def _fix_java_escapes(code: str) -> str:
+    r"""Small models write JSON-escaped regexes: "\\d" arrives as \d, an illegal escape in a Java string.
+    Inside string literals, double the backslash of every escape pair that Java does not know. Pairs are read
+    left to right, so a correct "\\d" (backslash, backslash, d) is left alone. Only touches literals that
+    would not compile anyway."""
+    def literal(m):
+        return _ESCAPE_PAIR.sub(lambda e: e.group(0) if e.group(1) in "btnfr\"'\\01234567u" else "\\" + e.group(0), m.group(0))
+    return _JAVA_STRING.sub(literal, code)
+
+
+MAX_EXTRA_MEMBERS = 3
+MAX_EXTRA_CHARS = 1200
+
+
+def _check_members(members: List[str]):
+    """Fields / small helper methods added next to the fixed method must parse as class members."""
+    if len(members) > MAX_EXTRA_MEMBERS or sum(map(len, members)) > MAX_EXTRA_CHARS:
+        raise FixRejected(f"extra_members: at most {MAX_EXTRA_MEMBERS} short declarations; change the method itself instead.")
+    for m in members:
+        if _PARSER.parse(f"class __X {{\n{m}\n}}".encode()).root_node.has_error:
+            raise FixRejected(f"extra_members entry is not a valid Java field or method: {m[:80]!r}")
 
 
 def _reindent(code: str, indent: str) -> List[str]:
@@ -164,14 +262,17 @@ def _needed_imports(fixed_method: str, file_text: str) -> List[str]:
     return out
 
 
-def _apply(original: str, start: int, end: int, fixed_method: str, imports: List[str]) -> str:
-    """Replace lines start..end (1-based, inclusive) with the fixed method and add missing imports."""
+def _apply(original: str, start: int, end: int, fixed_method: str, imports: List[str], extras: List[str] = ()) -> str:
+    """Replace lines start..end (1-based, inclusive) with the fixed method, put any extra members
+    (a new field or helper method) just before it, and add missing imports."""
     old = original.splitlines(keepends=True)
     indent = re.match(r"\s*", old[start - 1]).group(0)
-    new = old[:start - 1] + _reindent(fixed_method, indent) + old[end:]
-    used = set(re.findall(r"\b[A-Z]\w+\b", fixed_method))
+    members = [l for x in extras for l in _reindent(x, indent) + ["\n"]]
+    new = old[:start - 1] + members + _reindent(fixed_method, indent) + old[end:]
+    text = "\n".join([fixed_method, *extras])
+    used = set(re.findall(r"\b[A-Z]\w+\b", text))
     imports = [i for i in imports if i.rsplit(".", 1)[-1] in used]   # drop imports the fix never uses
-    imports = list(dict.fromkeys(imports + _needed_imports(fixed_method, original)))
+    imports = list(dict.fromkeys(imports + _needed_imports(text, original)))
     have = {l.strip() for l in new if l.startswith("import ")}
     add = [f"import {i};\n" for i in imports
            if re.fullmatch(r"[\w.]+", i) and f"import {i};" not in have
@@ -198,7 +299,11 @@ def _javac(repo_root: Path, rel_file: str, new_text: str) -> Optional[str]:
                            capture_output=True, text=True, timeout=120)
         if r.returncode == 0:
             return None
-        return "\n".join(r.stderr.replace(str(work) + "/", "").splitlines()[:12])
+        err = "\n".join(r.stderr.replace(str(work) + "/", "").splitlines()[:12])
+        if "does not exist" in err or "cannot find symbol" in err:
+            err += ("\nHint: that class or package is not available. Use only JDK classes, classes already imported in the file "
+                    "or named in the evidence; otherwise write the logic with plain JDK calls (for example String.replace).")
+        return err
 
 
 # ---------- generation (one attempt) ----------
@@ -243,13 +348,37 @@ class FixGenerator:
         if prior_error:
             prompt += RETRY.format(error=prior_error)
         t0 = time.time()
-        raw = self.llm.generate(prompt)
+        try:
+            raw = getattr(self.llm, "generate_text", self.llm.generate)(prompt)
+        except OSError as e:       # includes requests' timeouts and connection errors: count it as a failed attempt
+            chk.llm_seconds += round(time.time() - t0, 1)
+            raise FixRejected(f"The model call failed ({type(e).__name__}); try again with a shorter answer.")
         chk.llm_seconds += round(time.time() - t0, 1)
-        answer = _parse_json(raw)
+        try:
+            answer = self._check_answer(raw, finding, chk)
+            return self._finish(answer, finding, evidence, chk, original, code)
+        except FixRejected:
+            if len(chk.rejected) < 2:
+                chk.rejected.append(raw[:1500])    # kept in the output: why the model failed is otherwise invisible
+            raise
+
+    def _check_answer(self, raw, finding, chk):
+        answer = _parse_answer(raw, finding.method_name)
+        answer["fixed_method"] = _fix_java_escapes(answer["fixed_method"])
+        answer["extra_members"] = [_fix_java_escapes(x) for x in answer["extra_members"]]
         chk.json_ok = True
         _check_syntax(answer["fixed_method"], finding.method_name)
+        _check_members(answer["extra_members"])
         chk.syntax_ok = True
-        new_text = _apply(original, code.line_start, code.line_end, answer["fixed_method"], answer["imports"])
+        return answer
+
+    def _finish(self, answer, finding, evidence, chk, original, code):
+        # a project helper the fix calls (HtmlEscaper.escape(...)) is imported even if the model forgot to say so
+        used = "\n".join([answer["fixed_method"], *answer["extra_members"]])
+        helpers = [e.import_class for e in evidence if e.import_class
+                   and re.search(rf"\b{re.escape(e.import_class.rsplit('.', 1)[-1])}\s*\.", used)]
+        new_text = _apply(original, code.line_start, code.line_end, answer["fixed_method"],
+                          list(dict.fromkeys([*answer["imports"], *helpers])), answer["extra_members"])
         if re.sub(r"\s+", "", new_text) == re.sub(r"\s+", "", original):
             raise FixRejected("fixed_method is identical to the original; it must fix the problem.")
         if self.use_evidence:
@@ -269,12 +398,21 @@ class FixGenerator:
 # ---------- contract output ----------
 
 def confidence(chk: Checks, use_evidence=True) -> float:
-    """Heuristic placeholder until the confidence estimator exists: evidence strength,
-    times the share of real citations, lowered if a retry was needed."""
+    """Heuristic placeholder until a real estimator exists. Four things lower it: weak evidence, invented
+    citations, a retry, and a patch javac did not confirm. Never above 0.95: fixes stay unverified.
+    Evidence strength is the knowledge similarity rescaled between the abstain gate and "strong" (config):
+    passing the gate already means decent evidence, so it maps to 0.5..1.0, not 0..1 (CodeRankEmbed scores
+    good matches at about 0.4-0.6, so the raw value would understate every answer)."""
     n = len(chk.cited) + len(chk.dropped_citations)
     cite = len(chk.cited) / n if n else 1.0
-    sim = min(1.0, chk.best_similarity) if use_evidence else 0.5
-    return round(sim * cite * (1.0 if chk.attempts == 1 else 0.85), 2)
+    if use_evidence:
+        span = max(STRONG_KNOWLEDGE_SIMILARITY - MIN_KNOWLEDGE_SIMILARITY, 1e-6)
+        strength = 0.5 + 0.5 * min(1.0, max(0.0, (chk.best_similarity - MIN_KNOWLEDGE_SIMILARITY) / span))
+    else:
+        strength = 0.5
+    retry = 1.0 if chk.attempts <= 1 else 0.85
+    compiled = {True: 1.0, False: 0.0, None: 0.9}[chk.compiles]
+    return round(min(0.95, strength * cite * retry * compiled), 2)
 
 
 def abstain_contract(finding, repo, chk: Checks, evidence_ids: List[str], missing: List[str]) -> dict:

@@ -5,6 +5,7 @@
 # and is the job of the evidence verdict (src/reasoning/evidence_checker.py). bge-small was 0.64 / 0.55 / 0.75.
 # Re-measure after changing the model or the knowledge base.
 MIN_KNOWLEDGE_SIMILARITY = 0.30
+STRONG_KNOWLEDGE_SIMILARITY = 0.60   # at or above this the evidence counts as fully strong (see pipeline.confidence)
 MAX_RETRIEVAL_ROUNDS = 2
 MAX_GENERATION_ATTEMPTS = 2
 MAX_AGENT_STEPS = 12

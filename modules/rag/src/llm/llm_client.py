@@ -7,3 +7,7 @@ class LLMClient(ABC):
     @abstractmethod
     def generate(self, prompt: str) -> str:
         ...
+
+    def generate_text(self, prompt: str) -> str:
+        """Free-form answer (no JSON mode). Backends without a JSON mode just use generate()."""
+        return self.generate(prompt)
