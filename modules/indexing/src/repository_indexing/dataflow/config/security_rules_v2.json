@@ -1,0 +1,496 @@
+{
+  "version": 2,
+  "language": "java",
+  "rule_set": "java-common-taint-candidates-v2",
+  "status": "DRAFT. Merge of two registries. Every sink regex was checked against real Joern 4.0.665 full names and produced a real source-to-sink flow on one small sample (no jars on the classpath). Not tested on real projects.",
+  "scope": "Servlet input sources and selected JDK/JDBC/Servlet/Spring/JPA/Hibernate/XStream/SnakeYAML API sinks. Matching is on Joern method full names.",
+  "matching_notes": [
+    "Joern writes JDK calls with full names, for example java.sql.Statement.executeQuery:java.sql.ResultSet(java.lang.String).",
+    "When a class is imported with a wildcard or its jar is missing, the name starts with <unresolvedNamespace>; patterns for third-party classes accept both forms.",
+    "When the receiver type cannot be resolved (for example resp.getWriter().println(x), or Cookie.getValue on a wildcard import) Joern drops the class name: <unresolvedNamespace>.println. Only rules marked match_quality=name_only_fallback cover this; the better fix is to give Joern the dependency jars so names resolve.",
+    "argument_indices are 1-based positions of the dangerous argument; 0 is the object the method is called on (receiver).",
+    "sanitizers are NOT applied at the candidate_extraction stage. They are recorded for a later review stage and for model features.",
+    "Every match is a candidate for review, not a confirmed vulnerability."
+  ],
+  "source_sets": {
+    "web_input": {
+      "description": "Values the HTTP client controls: parameters, headers, query string, path, cookies.",
+      "note": "Servlet classes are matched both with a resolved package and with <unresolvedNamespace> (what Joern writes when the import is a wildcard or the jar is missing).",
+      "sources": [
+        {
+          "kind": "call_result",
+          "method_full_name_regex": "^(<unresolvedNamespace>|(javax|jakarta)\\.servlet(\\.http)?)\\.(ServletRequest|HttpServletRequest)\\.(getParameter|getParameterValues|getParameterMap|getHeader|getHeaders|getQueryString|getPathInfo|getRequestURI|getRequestURL):.*$"
+        },
+        {
+          "kind": "call_result",
+          "method_full_name_regex": "^(<unresolvedNamespace>|(javax|jakarta)\\.servlet\\.http)\\.Cookie\\.getValue:.*$"
+        },
+        {
+          "kind": "call_result",
+          "match_quality": "name_only_fallback",
+          "method_full_name_regex": "^<unresolvedNamespace>\\.(getParameter|getParameterValues|getQueryString|getPathInfo|getRequestURI):.*$",
+          "note": "Chained calls such as getRequest().getParameter(x) lose the class name. Noisy, low confidence."
+        }
+      ],
+      "annotated_parameters": {
+        "kind": "parameter_annotation",
+        "status": "supported",
+        "note": "Spring HTTP endpoint parameters are modeled as taint sources.",
+        "annotations": [
+          "RequestParam",
+          "PathVariable",
+          "RequestBody",
+          "RequestHeader",
+          "CookieValue",
+          "ModelAttribute"
+        ]
+      }
+    },
+    "web_request_body": {
+      "description": "Raw request body and uploaded parts.",
+      "note": "Servlet classes are matched both with a resolved package and with <unresolvedNamespace> (what Joern writes when the import is a wildcard or the jar is missing).",
+      "sources": [
+        {
+          "kind": "call_result",
+          "method_full_name_regex": "^(<unresolvedNamespace>|(javax|jakarta)\\.servlet(\\.http)?)\\.(ServletRequest|HttpServletRequest)\\.(getInputStream|getReader|getPart|getParts):.*$"
+        }
+      ]
+    },
+    "network_input": {
+      "description": "Raw bytes read from a socket.",
+      "sources": [
+        {
+          "kind": "call_result",
+          "method_full_name_regex": "^java\\.net\\.Socket\\.(getInputStream):.*$"
+        }
+      ]
+    }
+  },
+  "rules": [
+    {
+      "id": "java-cwe-79-servlet-output-candidate",
+      "cwe": "CWE-79",
+      "name": "Cross-site scripting candidate in Servlet/JSP output",
+      "rule_type": "taint_flow_candidate",
+      "analysis_stage": "candidate_extraction",
+      "confidence": "candidate",
+      "source_refs": [
+        "web_input"
+      ],
+      "sinks": [
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.PrintWriter\\.(print|println|write|append):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.PrintWriter\\.(printf|format):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.PrintWriter\\.(printf|format):.*$",
+          "argument_index_min": 2
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.Writer\\.(write|append):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|(javax|jakarta)\\.servlet(\\.http)?)\\.(ServletOutputStream)\\.(print|println|write):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|(javax|jakarta)\\.servlet\\.jsp)\\.JspWriter\\.(print|println|write):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^<unresolvedNamespace>\\.(print|println|write|printf|format|append):.*$",
+          "match_quality": "name_only_fallback",
+          "argument_indices": [
+            1
+          ],
+          "note": "Joern writes resp.getWriter().println(x) as <unresolvedNamespace>.println (no class name). This catches it but also any other unresolved print/write call: noisy, treat as low confidence."
+        }
+      ],
+      "sanitizers": [
+        {
+          "description": "OWASP Java Encoder Encode.forHtml*",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.owasp\\.encoder)\\.Encode\\.forHtml.*$"
+        },
+        {
+          "description": "ESAPI encodeForHTML",
+          "method_full_name_regex": "^<unresolvedNamespace>\\.[A-Za-z]*\\.encodeForHTML:.*$|^org\\.owasp\\.esapi\\.Encoder\\.encodeForHTML:.*$"
+        },
+        {
+          "description": "Apache Commons Text StringEscapeUtils.escapeHtml4",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.apache\\.commons\\.text)\\.StringEscapeUtils\\.escapeHtml4:.*$"
+        },
+        {
+          "description": "Spring HtmlUtils.htmlEscape",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.springframework\\.web\\.util)\\.HtmlUtils\\.htmlEscape:.*$"
+        }
+      ],
+      "references": [
+        "https://cwe.mitre.org/data/definitions/79.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/PrintWriter.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Writer.html"
+      ],
+      "limitations": [
+        "Writer/PrintWriter are XSS sinks only when connected to an HTTP response; PrintWriter is also used for files and logs, so this rule gives false matches.",
+        "A tighter rule would accept only a PrintWriter obtained from HttpServletResponse.getWriter().",
+        "Template engines and framework response APIs need separate models."
+      ]
+    },
+    {
+      "id": "java-cwe-89-sql-candidate",
+      "cwe": "CWE-89",
+      "name": "SQL injection candidate in JDBC, Spring JDBC, JPA and Hibernate query construction",
+      "rule_type": "taint_flow_candidate",
+      "analysis_stage": "candidate_extraction",
+      "confidence": "candidate",
+      "source_refs": [
+        "web_input"
+      ],
+      "sinks": [
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.sql\\.Statement\\.(execute(Query|Update|LargeUpdate)?|addBatch):.*\\(java\\.lang\\.String(?:,.*)?\\)$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.sql\\.Connection\\.(prepare(Statement|Call)|nativeSQL):.*\\(java\\.lang\\.String(?:,.*)?\\)$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.springframework\\.jdbc\\.core)\\.JdbcTemplate\\.(query|queryForObject|queryForList|queryForMap|queryForRowSet|update|execute|batchUpdate):.*$",
+          "argument_indices": [
+            1
+          ],
+          "note": "First argument is usually the SQL text, but some overloads take a creator/callback object."
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|javax\\.persistence|jakarta\\.persistence)\\.EntityManager\\.(createQuery|createNativeQuery):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.hibernate)\\.Session\\.(createQuery|createSQLQuery|createNativeQuery):.*$",
+          "argument_indices": [
+            1
+          ],
+          "note": "Matching <unresolvedNamespace>.Session by simple name can also match unrelated Session classes."
+        }
+      ],
+      "sanitizers": [
+        {
+          "description": "Values bound with PreparedStatement.setString / setInt / ... instead of concatenated into the SQL text (structural, no single method to match)"
+        },
+        {
+          "description": "Conversion to a number before use",
+          "method_full_name_regex": "^java\\.lang\\.(Integer\\.parseInt|Long\\.parseLong):.*$"
+        }
+      ],
+      "references": [
+        "https://cwe.mitre.org/data/definitions/89.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/Statement.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/Connection.html"
+      ],
+      "limitations": [
+        "A candidate only: the rule does not decide whether the SQL is exploitable or safely parameterized (prepareStatement with a constant text and ? placeholders is the safe pattern).",
+        "Other ORM and wrapper APIs (for example NamedParameterJdbcTemplate) need additional reviewed signatures."
+      ]
+    },
+    {
+      "id": "java-cwe-78-process-command-candidate",
+      "cwe": "CWE-78",
+      "name": "OS command injection candidate in Java process APIs",
+      "rule_type": "taint_flow_candidate",
+      "analysis_stage": "candidate_extraction",
+      "confidence": "candidate",
+      "source_refs": [
+        "web_input"
+      ],
+      "sinks": [
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.lang\\.Runtime\\.(exec):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.lang\\.ProcessBuilder\\.(<init>|command):.*$",
+          "argument_indices": [
+            1
+          ]
+        }
+      ],
+      "sanitizers": [
+        {
+          "description": "Allow-list check against a fixed set of accepted values (validation, not encoding)"
+        },
+        {
+          "description": "Fixed command with the user value passed only as a separate argument, never inside a shell string"
+        }
+      ],
+      "references": [
+        "https://cwe.mitre.org/data/definitions/78.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Runtime.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ProcessBuilder.html"
+      ],
+      "limitations": [
+        "ProcessBuilder matches identify command construction; the rule does not verify that start() is called.",
+        "No general escaping function is reliably safe for shell commands, so sanitizers here mean validation."
+      ]
+    },
+    {
+      "id": "java-cwe-22-file-path-candidate",
+      "cwe": "CWE-22",
+      "name": "Path traversal candidate in Java file APIs",
+      "rule_type": "taint_flow_candidate",
+      "analysis_stage": "candidate_extraction",
+      "confidence": "candidate",
+      "source_refs": [
+        "web_input"
+      ],
+      "sinks": [
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.File\\.<init>:.*$",
+          "argument_indices": [
+            1,
+            2
+          ],
+          "note": "new File(parent, child): the child is the second argument."
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.(FileInputStream|FileOutputStream|FileReader|FileWriter|RandomAccessFile)\\.<init>:.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.nio\\.file\\.Paths\\.(get):.*$",
+          "argument_indices": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.nio\\.file\\.Path\\.(of):.*$",
+          "argument_indices": [
+            1,
+            2
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.nio\\.file\\.Files\\.(readAllBytes|readString|newInputStream|newOutputStream|newBufferedReader|newBufferedWriter|delete|deleteIfExists|createFile|createDirectory):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.nio\\.file\\.Files\\.(copy|move):.*$",
+          "argument_indices": [
+            1,
+            2
+          ]
+        }
+      ],
+      "sanitizers": [
+        {
+          "description": "Take only the file name: FilenameUtils.getName",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.apache\\.commons\\.io)\\.FilenameUtils\\.getName:.*$"
+        },
+        {
+          "description": "Path.normalize() followed by a startsWith(baseDirectory) check",
+          "method_full_name_regex": "^java\\.nio\\.file\\.Path\\.normalize:.*$"
+        },
+        {
+          "description": "File.getCanonicalPath() followed by a prefix check against the allowed folder",
+          "method_full_name_regex": "^java\\.io\\.File\\.getCanonicalPath:.*$"
+        }
+      ],
+      "references": [
+        "https://cwe.mitre.org/data/definitions/22.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Files.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/FileInputStream.html"
+      ],
+      "limitations": [
+        "A tainted path is not automatically a traversal vulnerability; the rule does not check normalization, allow-lists or containment under an approved directory.",
+        "Paths.get/Path.of and Files.* usually appear together on one flow, so the same flow can be reported twice and should be de-duplicated.",
+        "Custom storage abstractions need additional reviewed models."
+      ]
+    },
+    {
+      "id": "java-cwe-502-deserialization-candidate",
+      "cwe": "CWE-502",
+      "name": "Untrusted deserialization candidate",
+      "rule_type": "taint_flow_candidate",
+      "analysis_stage": "candidate_extraction",
+      "confidence": "candidate",
+      "source_refs": [
+        "web_input",
+        "web_request_body",
+        "network_input"
+      ],
+      "sinks": [
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.ObjectInputStream\\.<init>:.*$",
+          "argument_indices": [
+            1
+          ],
+          "note": "Design choice: the stream passed in is easier to track than the receiver of readObject."
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.io\\.ObjectInputStream\\.(readObject|readUnshared):.*$",
+          "argument_indices": [
+            0
+          ],
+          "note": "Receiver-based. In one simple test (new ObjectInputStream(taintedStream).readObject()) the flow did reach the receiver; harder cases are untested."
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.beans\\.XMLDecoder\\.(<init>):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.beans\\.XMLDecoder\\.readObject:.*$",
+          "argument_indices": [
+            0
+          ],
+          "note": "Receiver-based. Worked in one simple test; harder cases are untested."
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|com\\.thoughtworks\\.xstream)\\.XStream\\.(fromXML):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.yaml\\.snakeyaml)\\.Yaml\\.(load|loadAll):.*$",
+          "argument_indices": [
+            1
+          ]
+        }
+      ],
+      "sanitizers": [
+        {
+          "description": "ObjectInputFilter (allow-list of classes)"
+        },
+        {
+          "description": "ValidatingObjectInputStream (Apache Commons IO) with an allow-list"
+        }
+      ],
+      "references": [
+        "https://cwe.mitre.org/data/definitions/502.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/ObjectInputStream.html"
+      ],
+      "limitations": [
+        "Jackson ObjectMapper.readValue is NOT included: it is only dangerous with default typing enabled, which this registry cannot see.",
+        "Having an allow-list filter configured elsewhere is not visible to this rule."
+      ]
+    },
+    {
+      "id": "java-cwe-918-http-destination-candidate",
+      "cwe": "CWE-918",
+      "name": "SSRF candidate in selected Java HTTP client and URL APIs",
+      "rule_type": "taint_flow_candidate",
+      "analysis_stage": "candidate_extraction",
+      "confidence": "candidate",
+      "source_refs": [
+        "web_input"
+      ],
+      "sinks": [
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.net\\.http\\.HttpRequest\\.newBuilder:.*\\(java\\.net\\.URI\\)$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.net\\.http\\.HttpRequest\\$Builder\\.uri:.*\\(java\\.net\\.URI\\)$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^(<unresolvedNamespace>|org\\.springframework\\.web\\.client)\\.RestTemplate\\.(getForObject|getForEntity|postForObject|postForEntity|exchange|execute):.*$",
+          "argument_indices": [
+            1
+          ]
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.net\\.URL\\.<init>:.*$",
+          "argument_indices": [
+            1
+          ],
+          "note": "Added in v2. URL is also used for non-network purposes, so this is broad."
+        },
+        {
+          "kind": "call_arguments",
+          "method_full_name_regex": "^java\\.net\\.URI\\.create:.*$",
+          "argument_indices": [
+            1
+          ],
+          "note": "Added in v2. Broad: URI.create is used for many things."
+        }
+      ],
+      "sanitizers": [
+        {
+          "description": "Allow-list of hosts or URL prefixes before the request is built"
+        }
+      ],
+      "references": [
+        "https://cwe.mitre.org/data/definitions/918.html",
+        "https://docs.oracle.com/en/java/javase/25/docs/api/java.net.http/java/net/http/HttpRequest.html"
+      ],
+      "limitations": [
+        "Identifies user-controlled request destinations, not whether the destination is reachable or violates network policy.",
+        "URLConnection receiver-based flows, other HTTP clients, redirects and DNS/IP validation need separate models."
+      ]
+    }
+  ]
+}

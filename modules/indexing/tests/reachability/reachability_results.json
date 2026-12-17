@@ -1,0 +1,17 @@
+{
+    "entry_points": [
+        "call_graph_testt.py:<module>.main"
+    ],
+    "results": [
+        {
+            "vulnerable_method": "helper.py:<module>.add",
+            "status": "REACHABLE",
+            "paths": [
+                [
+                    "call_graph_testt.py:<module>.main",
+                    "helper.py:<module>.add"
+                ]
+            ]
+        }
+    ]
+}

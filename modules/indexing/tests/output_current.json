@@ -1,0 +1,127 @@
+{
+  "pr": {
+    "base_sha": "",
+    "head_sha": "",
+    "merge_base_sha": null,
+    "repo": null,
+    "number": null,
+    "title": null
+  },
+  "summary": {
+    "files_changed": 1,
+    "analyzed_files": 1,
+    "additions": 7,
+    "deletions": 0,
+    "functions_changed": 2,
+    "truncated": false
+  },
+  "files": [
+    {
+      "path": "Example.java",
+      "old_path": "Example.java",
+      "status": "modified",
+      "language": "java",
+      "is_test": false,
+      "analyzed": true,
+      "skip_reason": null,
+      "parse_error": null,
+      "additions": 7,
+      "deletions": 0,
+      "hunks": [
+        {
+          "old_start": 1,
+          "old_lines": 7,
+          "new_start": 1,
+          "new_lines": 12,
+          "added_lines": [
+            4,
+            5,
+            6,
+            9,
+            10,
+            11,
+            12
+          ],
+          "removed_lines": []
+        }
+      ],
+      "changed_functions": [
+        {
+          "name": "process",
+          "qualified_name": "Example.process",
+          "class_name": "Example",
+          "signature": "process(int n)",
+          "change_type": "modified",
+          "new_range": {
+            "start_line": 3,
+            "end_line": 9
+          },
+          "old_range": {
+            "start_line": 3,
+            "end_line": 6
+          },
+          "added_lines": [
+            4,
+            5,
+            6,
+            9
+          ],
+          "removed_lines": [],
+          "is_trivial": false,
+          "loops": [
+            {
+              "type": "for_statement",
+              "start_line": 5,
+              "end_line": 7,
+              "nesting_depth": 1
+            }
+          ],
+          "method_calls": [
+            {
+              "name": "save",
+              "start_line": 6,
+              "end_line": 6,
+              "loop_depth_at_call": 1
+            }
+          ]
+        },
+        {
+          "name": "save",
+          "qualified_name": "Example.save",
+          "class_name": "Example",
+          "signature": "save(int value)",
+          "change_type": "added",
+          "new_range": {
+            "start_line": 11,
+            "end_line": 13
+          },
+          "old_range": null,
+          "added_lines": [
+            11,
+            12
+          ],
+          "removed_lines": [],
+          "is_trivial": false,
+          "loops": [],
+          "method_calls": [
+            {
+              "name": "println",
+              "start_line": 12,
+              "end_line": 12,
+              "loop_depth_at_call": 0
+            }
+          ]
+        }
+      ],
+      "non_function_changes": [
+        {
+          "type": "class_level",
+          "side": "added",
+          "lines": [
+            10
+          ]
+        }
+      ]
+    }
+  ]
+}
