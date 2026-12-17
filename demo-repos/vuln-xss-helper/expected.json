@@ -1,0 +1,49 @@
+{
+  "project": "vuln-xss-helper",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_vuln-xss-helper_01",
+        "run_id": "demo_run",
+        "pillar": "security",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/web/CommentPage.java",
+          "start_line": 5,
+          "end_line": 5,
+          "symbol": "CommentPage.render(String,String)",
+          "head_sha": "demo"
+        },
+        "severity": "medium",
+        "details": {
+          "type": "Cross-Site Scripting",
+          "cwe": "CWE-79",
+          "rule_id": "demo.cwe-79",
+          "reachability": {
+            "reachable": true,
+            "entry_point": "CommentController.post"
+          }
+        },
+        "classifier_confidence": 0.9
+      },
+      "expect": {
+        "callers": [
+          "CommentController.post"
+        ],
+        "snippet_contains": "<div class",
+        "retrieval_any_of": [
+          "CWE-79"
+        ],
+        "fix_hint": "escape author and body; the project already has demo.util.HtmlEscaper.escape (needs an import, not shown to the model yet: a gap in the evidence, not in the fix check)",
+        "fix_check": {
+          "must_match": [
+            "HtmlEscaper\\.escape|escape|encode|replace"
+          ],
+          "must_not_match": [
+            "\\+\\s*(author|body)\\s*\\+"
+          ]
+        }
+      }
+    }
+  ]
+}

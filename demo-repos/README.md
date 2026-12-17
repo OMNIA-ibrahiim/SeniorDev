@@ -14,6 +14,14 @@ correct pipeline should find (callers, snippet text, retrieval hits, fix hint).
 | `perf-nested-loop` | performance | duplicate check, O(n^2) | PERF-10 / PERF-01 |
 | `perf-string-concat` | performance | `String +=` in a loop | PERF-03 |
 | `perf-list-contains` | performance | `List.contains` in a loop | PERF-02 |
+| `vuln-sqli-orderby` | security | `ORDER BY` column from the user: a `?` placeholder cannot be used, needs an allow-list | CWE-89 / GUIDE-SQLI-02 |
+| `vuln-xss-helper` | security | HTML built from two inputs; the project already has `demo.util.HtmlEscaper` in another package | CWE-79 |
+| `perf-regex-loop` | performance | `String.matches` recompiles the regex on every iteration | PERF-11 |
+| `vuln-false-positive` | security | scanner flags a query that is already a `PreparedStatement`: the pipeline should abstain | CWE-89 |
+
+`vuln-false-positive` has `expect_abstain` in its `expect` block: `run_pipeline.py` counts an abstain as the correct result.
+`vuln-xss-helper` is a stretch case: the helper class is not part of the evidence the model sees yet, so a fix that
+writes its own escaping passes the fix check too.
 
 The line numbers in `expected.json` were computed from the files. If you edit a Java file, update them.
 Larger real-world repos: link them here instead of copying.

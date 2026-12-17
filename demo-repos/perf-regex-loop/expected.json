@@ -1,0 +1,46 @@
+{
+  "project": "perf-regex-loop",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_perf-regex-loop_01",
+        "run_id": "demo_run",
+        "pillar": "performance",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/text/CodeValidator.java",
+          "start_line": 7,
+          "end_line": 13,
+          "symbol": "CodeValidator.countValid(List)",
+          "head_sha": "demo"
+        },
+        "severity": "low",
+        "details": {
+          "type": "time_complexity",
+          "before": "O(n)",
+          "after": "O(n)",
+          "regression": true,
+          "cost_driver": "String.matches compiles the regular expression on every call"
+        }
+      },
+      "expect": {
+        "callers": [
+          "ImportService.acceptedCodes"
+        ],
+        "snippet_contains": "code.matches",
+        "retrieval_any_of": [
+          "PERF-11"
+        ],
+        "fix_hint": "compile the Pattern once before the loop and use matcher(code).matches()",
+        "fix_check": {
+          "must_match": [
+            "Pattern\\.compile"
+          ],
+          "must_not_match": [
+            "code\\.matches\\("
+          ]
+        }
+      }
+    }
+  ]
+}

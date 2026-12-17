@@ -1,0 +1,45 @@
+{
+  "project": "vuln-false-positive",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_vuln-false-positive_01",
+        "run_id": "demo_run",
+        "pillar": "security",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/dao/AccountDao.java",
+          "start_line": 16,
+          "end_line": 18,
+          "symbol": "AccountDao.findName(int)",
+          "head_sha": "demo"
+        },
+        "severity": "medium",
+        "details": {
+          "type": "SQL Injection",
+          "cwe": "CWE-89",
+          "rule_id": "demo.cwe-89",
+          "reachability": {
+            "reachable": true,
+            "entry_point": "AccountService.nameOf"
+          }
+        },
+        "classifier_confidence": 0.9
+      },
+      "expect": {
+        "callers": [
+          "AccountService.nameOf"
+        ],
+        "snippet_contains": "prepareStatement",
+        "retrieval_any_of": [
+          "CWE-89"
+        ],
+        "expect_abstain": true,
+        "fix_hint": "none: the query is already parameterized (scanner false positive); the pipeline should not invent a change",
+        "fix_check": {
+          "expect_abstain": true
+        }
+      }
+    }
+  ]
+}

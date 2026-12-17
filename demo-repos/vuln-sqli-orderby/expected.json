@@ -1,0 +1,50 @@
+{
+  "project": "vuln-sqli-orderby",
+  "cases": [
+    {
+      "finding": {
+        "finding_id": "demo_vuln-sqli-orderby_01",
+        "run_id": "demo_run",
+        "pillar": "security",
+        "status": "confirmed",
+        "location": {
+          "file": "src/main/java/demo/dao/ReportDao.java",
+          "start_line": 18,
+          "end_line": 19,
+          "symbol": "ReportDao.listUsers(String)",
+          "head_sha": "demo"
+        },
+        "severity": "high",
+        "details": {
+          "type": "SQL Injection",
+          "cwe": "CWE-89",
+          "rule_id": "demo.cwe-89",
+          "reachability": {
+            "reachable": true,
+            "entry_point": "ReportService.userList"
+          }
+        },
+        "classifier_confidence": 0.9
+      },
+      "expect": {
+        "callers": [
+          "ReportService.userList"
+        ],
+        "snippet_contains": "ORDER BY",
+        "retrieval_any_of": [
+          "CWE-89"
+        ],
+        "fix_hint": "a column name cannot be a ? placeholder: allow-list the sort column (Set.of(...).contains) and reject anything else",
+        "fix_check": {
+          "must_match": [
+            "contains\\(|equals\\(|switch|matches\\(|Map\\.|Set\\.of|List\\.of",
+            "throw|default|return"
+          ],
+          "must_not_match": [
+            "ORDER BY\\s*\\?"
+          ]
+        }
+      }
+    }
+  ]
+}
