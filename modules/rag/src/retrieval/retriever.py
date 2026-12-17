@@ -6,6 +6,7 @@ from ..models.finding import Finding
 from .knowledge_retriever import KnowledgeRetriever
 from .code_retriever import CodeRetriever
 from .graph_retriever import GraphRetriever
+from .helper_retriever import HelperRetriever
 from .evidence_formatter import EvidenceFormatter
 
 log = logging.getLogger(__name__)
@@ -16,11 +17,12 @@ class RetrievalOrchestrator:
         self.knowledge = KnowledgeRetriever()
         self.code = CodeRetriever(repo_root)
         self.graph = GraphRetriever(repo_root)
+        self.helpers = HelperRetriever(repo_root)
         self.fmt = EvidenceFormatter()
 
     def retrieve(self, finding: Finding):
         groups = [self.fmt.format_knowledge_evidence(self.knowledge.retrieve(finding))]
-        for retriever in (self.code, self.graph):
+        for retriever in (self.code, self.graph, self.helpers):
             try:
                 groups.append(retriever.retrieve(finding))
             except Exception as e:   # one bad source must not stop the agent
