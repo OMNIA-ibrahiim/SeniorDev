@@ -5,8 +5,9 @@ from pathlib import Path
 from lxml import etree
 
 SUPPORTED = {"89": "SQL Injection", "79": "XSS", "78": "OS Command Injection", "22": "Path Traversal"}
-# related child/variant weaknesses, indexed under their parent's cwe_id so the cwe filter still finds them
-CHILDREN = {"89": ["564", "943"], "79": ["80"], "78": ["77", "88"], "22": []}   # narrow variants (CWE-24..41) crowd out the parent
+# Child/variant weaknesses (CWE-80, 23, 564, ...) are deliberately NOT loaded: their text is near-identical to the
+# parent's, so they outrank it and the citation names the variant (seen with CWE-80 on XSS and CWE-23 on path traversal).
+CHILDREN = {}
 PARENT = {c: p for p, cs in CHILDREN.items() for c in cs} | {p: p for p in SUPPORTED}
 
 

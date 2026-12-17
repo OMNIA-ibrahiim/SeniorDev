@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS kb_entries (
     id          BIGSERIAL PRIMARY KEY,
     source_ref  TEXT UNIQUE NOT NULL,   -- e.g. 'CWE-89#mitigation_2', used as the citation
-    kind        TEXT NOT NULL,          -- 'cwe' | 'cve' | 'pattern'
+    kind        TEXT NOT NULL,          -- 'cwe' | 'cve' | 'guide' | 'pattern'
     cwe_id      TEXT,
     title       TEXT,
     text        TEXT NOT NULL,

@@ -1,4 +1,4 @@
-"""Fetch Java-related CVEs for the 4 supported CWEs from NVD -> data/cve_chunks.jsonl
+"""Fetch Java-related CVEs (several Java keywords) for the 4 supported CWEs from NVD -> data/cve_chunks.jsonl
 Retries with backoff and resumes: a CWE already saved in data/cve_cache/ is skipped."""
 import json
 import os
@@ -8,29 +8,35 @@ import requests
 
 URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 CWES = ["CWE-89", "CWE-79", "CWE-78", "CWE-22"]   # delete data/cve_cache/ to refetch after changing PER_CWE
-PER_CWE = 300        # CVEs kept per CWE (NVD pages of PAGE)
+PER_CWE = 300        # CVEs kept per CWE, newest first (NVD pages of PAGE per keyword)
 PAGE = 100
+# one search per keyword (NVD ANDs words inside one search), merged and de-duplicated by CVE id
+KEYWORDS = ["java", "jdbc", "servlet", "spring", "tomcat", "jsp", "hibernate", "struts", "jenkins", "jetty"]
 CACHE = Path("data/cve_cache")
 
 
 def fetch(cwe, tries=5):
-    out = []
-    for start in range(0, PER_CWE, PAGE):
-        page, total = fetch_page(cwe, start, tries)
-        if page is None:
-            return None if not out else out
-        out += page
-        if start + PAGE >= total:
-            break
-        time.sleep(7 if not os.getenv("NVD_API_KEY") else 1)
-    return out
+    found = {}
+    for kw in KEYWORDS:
+        for start in range(0, PER_CWE, PAGE):
+            page, total = fetch_page(cwe, kw, start, tries)
+            time.sleep(7 if not os.getenv("NVD_API_KEY") else 1)
+            if page is None:
+                break
+            found.update({c["source_ref"]: c for c in page})
+            if start + PAGE >= total:
+                break
+        print(f"  {cwe} after '{kw}': {len(found)} CVEs")
+    if not found:
+        return None
+    return sorted(found.values(), key=lambda c: c["published"], reverse=True)[:PER_CWE]
 
 
-def fetch_page(cwe, start, tries):
+def fetch_page(cwe, keyword, start, tries):
     headers = {"apiKey": os.environ["NVD_API_KEY"]} if os.getenv("NVD_API_KEY") else {}
     for attempt in range(1, tries + 1):
         try:
-            r = requests.get(URL, params={"cweId": cwe, "keywordSearch": "java",
+            r = requests.get(URL, params={"cweId": cwe, "keywordSearch": keyword,
                                           "resultsPerPage": PAGE, "startIndex": start},
                              headers=headers, timeout=(10, 120))
             r.raise_for_status()
