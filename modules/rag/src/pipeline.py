@@ -131,8 +131,39 @@ def _check_syntax(fixed_method: str, method_name: str):
 
 
 def _reindent(code: str, indent: str) -> List[str]:
-    lines = textwrap.dedent(code.expandtabs(4)).strip("\n").splitlines()
+    lines = code.expandtabs(4).strip("\n").splitlines()
+    if len(lines) > 1 and not lines[0].startswith(" "):
+        # models often copy the method with the first line flush left and the rest still indented:
+        # take the closing brace's indent as the method's own indent
+        base = len(lines[-1]) - len(lines[-1].lstrip()) if lines[-1].strip().startswith("}") else 0
+        lines = [lines[0]] + [l[min(base, len(l) - len(l.lstrip())):] for l in lines[1:]]
+    else:
+        lines = textwrap.dedent("\n".join(lines)).splitlines()
     return [(indent + l if l.strip() else "") + "\n" for l in lines]
+
+
+# Common JDK classes a fix may use; added as imports automatically because small models forget them.
+JDK_IMPORTS = {c.rsplit(".", 1)[1]: c for c in [
+    "java.sql.PreparedStatement", "java.sql.Statement", "java.sql.ResultSet", "java.sql.SQLException",
+    "java.util.HashSet", "java.util.Set", "java.util.HashMap", "java.util.Map", "java.util.List",
+    "java.util.ArrayList", "java.util.Arrays", "java.util.Collections", "java.util.LinkedHashSet",
+    "java.util.Objects", "java.util.regex.Pattern", "java.util.regex.Matcher",
+    "java.util.stream.Collectors", "java.nio.file.Path", "java.nio.file.Paths", "java.nio.file.Files",
+    "java.io.File", "java.io.IOException", "java.io.InputStream", "java.nio.charset.StandardCharsets",
+    "java.net.URLEncoder"]}
+
+
+def _needed_imports(fixed_method: str, file_text: str) -> List[str]:
+    """JDK classes used in the fix whose simple name is not declared or imported in the file."""
+    used = set(re.findall(r"\b([A-Z]\w+)\b", fixed_method))
+    out = []
+    for name in sorted(used & JDK_IMPORTS.keys()):
+        fq = JDK_IMPORTS[name]
+        pkg = fq.rsplit(".", 1)[0]
+        if not re.search(rf"^import\s+({re.escape(fq)}|{re.escape(pkg)}\.\*)\s*;", file_text, re.M) \
+                and not re.search(rf"\b(class|interface|enum)\s+{name}\b", file_text):
+            out.append(fq)
+    return out
 
 
 def _apply(original: str, start: int, end: int, fixed_method: str, imports: List[str]) -> str:
@@ -140,6 +171,9 @@ def _apply(original: str, start: int, end: int, fixed_method: str, imports: List
     old = original.splitlines(keepends=True)
     indent = re.match(r"\s*", old[start - 1]).group(0)
     new = old[:start - 1] + _reindent(fixed_method, indent) + old[end:]
+    used = set(re.findall(r"\b[A-Z]\w+\b", fixed_method))
+    imports = [i for i in imports if i.rsplit(".", 1)[-1] in used]   # drop imports the fix never uses
+    imports = list(dict.fromkeys(imports + _needed_imports(fixed_method, original)))
     have = {l.strip() for l in new if l.startswith("import ")}
     add = [f"import {i};\n" for i in imports
            if re.fullmatch(r"[\w.]+", i) and f"import {i};" not in have
@@ -217,7 +251,7 @@ class FixPipeline:
                 _check_syntax(answer["fixed_method"], finding.method_name)
                 chk.syntax_ok = True
                 new_text = _apply(original, code.line_start, code.line_end, answer["fixed_method"], answer["imports"])
-                if new_text == original:
+                if re.sub(r"\s+", "", new_text) == re.sub(r"\s+", "", original):
                     raise FixRejected("fixed_method is identical to the original; it must fix the problem.")
                 if self.use_evidence:
                     chk.cited = [i for i in answer["evidence_ids"] if i in known_ids]
@@ -231,7 +265,7 @@ class FixPipeline:
                         raise FixRejected(f"The patched file does not compile:\n{err}")
                 break
             except FixRejected as e:
-                chk.errors.append(str(e).splitlines()[0])
+                chk.errors.append(" ".join(str(e).split())[:300])
                 answer, new_text = None, None
                 prompt = base_prompt + RETRY.format(error=e)
         if answer is None:

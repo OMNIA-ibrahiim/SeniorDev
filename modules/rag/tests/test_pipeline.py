@@ -72,4 +72,21 @@ if shutil.which("javac"):
     assert "does not compile" in out["missing_information"][0], out["missing_information"]
     assert "cannot find symbol" in llm.prompts[1]                 # compiler error fed back
 
+# 4. model forgets the import and indents like a copy-paste: import added, body indented once
+forgot = json.loads(GOOD)
+forgot["imports"] = []
+forgot["fixed_method"] = forgot["fixed_method"].replace("\n    ", "\n            ").replace("\n}", "\n        }")
+out = FixPipeline(MockLLMClient([json.dumps(forgot)]), StubRetriever(0.8), REPO).run(finding)
+assert out["status"] == "answered", out
+assert "+import java.sql.PreparedStatement;" in out["patch"]
+assert "+        stmt.setString(1, name);" in out["patch"], out["patch"]
+
+# 5. same code, only reformatted: counts as "no fix"
+same = json.loads(GOOD)
+same["fixed_method"] = ("public String findEmail(String name) throws SQLException { Statement stmt = conn.createStatement(); "
+                        "ResultSet rs = stmt.executeQuery(\"SELECT email FROM users WHERE name = '\" + name + \"'\"); "
+                        "return rs.next() ? rs.getString(\"email\") : null; }")
+out = FixPipeline(MockLLMClient([json.dumps(same)] * 2), StubRetriever(0.8), REPO).run(finding)
+assert out["status"] == "abstained" and "identical" in out["missing_information"][0], (out["status"], out["checks"], out.get("fixed_method"))
+
 print("pipeline ok")
