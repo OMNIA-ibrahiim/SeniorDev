@@ -1,0 +1,146 @@
+{
+ "about": "Static information about the 4 CWEs the model knows. example_cves: CVEs of the TRAIN split of final_dataset_v2.jsonl (the CVEs with the most train methods, one per project), built by scripts/build_cwe_info.py.",
+ "example_cves_source": {
+  "file": "final_dataset_v2.jsonl",
+  "split": "train",
+  "sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405"
+ },
+ "cwes": {
+  "CWE-89": {
+   "id": "CWE-89",
+   "name": "SQL Injection (Improper Neutralization of Special Elements used in an SQL Command)",
+   "short_description": "User-controlled text is put into a SQL (or JPQL/HQL) query, so the user can change what the query does.",
+   "typical_fix": "Use a PreparedStatement or bound parameters instead of building the query with string concatenation.",
+   "mitre_url": "https://cwe.mitre.org/data/definitions/89.html",
+   "example_cves": [
+    {
+     "cve_id": "CVE-2015-10047",
+     "project": "kyuubl/school-register",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2015-10047"
+    },
+    {
+     "cve_id": "CVE-2024-55238",
+     "project": "open-metadata/openmetadata",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-55238"
+    },
+    {
+     "cve_id": "CVE-2023-25157",
+     "project": "geoserver/geoserver",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25157"
+    },
+    {
+     "cve_id": "CVE-2014-125047",
+     "project": "tbezman/school-store",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2014-125047"
+    },
+    {
+     "cve_id": "CVE-2014-125074",
+     "project": "nayshlok/voyager",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2014-125074"
+    }
+   ]
+  },
+  "CWE-79": {
+   "id": "CWE-79",
+   "name": "Cross-site Scripting (Improper Neutralization of Input During Web Page Generation)",
+   "short_description": "User-controlled text is written into a web page without escaping, so it can run as script in another user's browser.",
+   "typical_fix": "Escape or encode the value for the place it is written to (HTML text, attribute, JavaScript, URL).",
+   "mitre_url": "https://cwe.mitre.org/data/definitions/79.html",
+   "example_cves": [
+    {
+     "cve_id": "CVE-2021-21613",
+     "project": "jenkinsci/tics-plugin",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2021-21613"
+    },
+    {
+     "cve_id": "CVE-2023-32070",
+     "project": "xwiki/xwiki-rendering",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-32070"
+    },
+    {
+     "cve_id": "CVE-2018-25097",
+     "project": "acumos/design-studio",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2018-25097"
+    },
+    {
+     "cve_id": "CVE-2019-16643",
+     "project": "94fzb/zrlog",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2019-16643"
+    },
+    {
+     "cve_id": "CVE-2025-2901",
+     "project": "hal/console",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2025-2901"
+    }
+   ]
+  },
+  "CWE-78": {
+   "id": "CWE-78",
+   "name": "OS Command Injection (Improper Neutralization of Special Elements used in an OS Command)",
+   "short_description": "User-controlled text reaches a shell or process call (or an engine that can start one), so the user can run commands.",
+   "typical_fix": "Do not build commands from user text; pass fixed arguments as a list, validate against an allow-list, or disable the engine feature.",
+   "mitre_url": "https://cwe.mitre.org/data/definitions/78.html",
+   "example_cves": [
+    {
+     "cve_id": "CVE-2017-1000487",
+     "project": "codehaus-plexus/plexus-utils",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2017-1000487"
+    },
+    {
+     "cve_id": "CVE-2022-25174",
+     "project": "jenkinsci/workflow-cps-global-lib-plugin",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2022-25174"
+    },
+    {
+     "cve_id": "CVE-2019-10392",
+     "project": "jenkinsci/git-client-plugin",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2019-10392"
+    },
+    {
+     "cve_id": "CVE-2020-35476",
+     "project": "opentsdb/opentsdb",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-35476"
+    },
+    {
+     "cve_id": "CVE-2018-17228",
+     "project": "narkisr/nmap4j",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2018-17228"
+    }
+   ]
+  },
+  "CWE-22": {
+   "id": "CWE-22",
+   "name": "Path Traversal (Improper Limitation of a Pathname to a Restricted Directory)",
+   "short_description": "User-controlled file names such as '../..' let the code read or write files outside the intended folder.",
+   "typical_fix": "Normalize the path and check that it stays inside the allowed base folder; reject separators and \"..\".",
+   "mitre_url": "https://cwe.mitre.org/data/definitions/22.html",
+   "example_cves": [
+    {
+     "cve_id": "CVE-2023-35887",
+     "project": "apache/mina-sshd",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-35887"
+    },
+    {
+     "cve_id": "CVE-2020-2254",
+     "project": "jenkinsci/blueocean-plugin",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2020-2254"
+    },
+    {
+     "cve_id": "CVE-2008-5515",
+     "project": "apache/tomcat",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2008-5515"
+    },
+    {
+     "cve_id": "CVE-2021-32769",
+     "project": "micronaut-projects/micronaut-core",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2021-32769"
+    },
+    {
+     "cve_id": "CVE-2023-34062",
+     "project": "reactor/reactor-netty",
+     "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-34062"
+    }
+   ]
+  }
+ }
+}

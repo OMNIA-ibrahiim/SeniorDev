@@ -1,0 +1,5 @@
+# Keep these files byte-exact in git (no CRLF/LF conversion on any machine).
+# inference.py checks the sha256 of the Semgrep rules against model_card.json and refuses to run if they changed.
+stage1_semgrep/rules/** -text
+third_party/semgrep_integration/semgrep-community-rules/** -text
+label_review/RUBRIC.md -text

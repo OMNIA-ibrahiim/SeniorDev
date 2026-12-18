@@ -1,0 +1,23 @@
+usage: evaluate.py [-h] --benchmark BENCHMARK [--registry]
+                   [--extra-config EXTRA_CONFIG] [--community COMMUNITY]
+                   [--no-community] [--no-custom] [--scan-all] [--reuse]
+                   [--outdir OUTDIR]
+
+options:
+  -h, --help            show this help message and exit
+  --benchmark BENCHMARK
+                        folder of BenchmarkJava (contains
+                        expectedresults-1.2.csv)
+  --registry            also use p/java from the Semgrep registry (internet)
+  --extra-config EXTRA_CONFIG
+                        extra Semgrep rules (folder, file or registry id). Can
+                        be repeated
+  --community COMMUNITY
+                        override bundled community Java rules
+  --no-community        use only project custom rules
+  --no-custom           do NOT use our custom rules
+  --scan-all            scan ALL 2,740 Benchmark files (default: only the 4
+                        supported categories)
+  --reuse               reuse output/benchmark_findings.json instead of
+                        scanning
+  --outdir OUTDIR

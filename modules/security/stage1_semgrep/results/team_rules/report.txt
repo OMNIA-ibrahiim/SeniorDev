@@ -1,0 +1,92 @@
+
+################ custom + community (default): 399 findings on 252 methods
+COVERAGE (whole dataset)
+  vulnerable               6.3% (103/1639) | with the right CWE   5.8% (95/1639) | on a vulnerable line   2.6% (43/1639)
+  secure                   1.4% (149/10895)
+     patched               3.9% (68/1750)
+     random_project        0.3% (2/708)
+     same_file             0.8% (17/2153)
+     same_project          0.3% (2/767)
+     unchanged             1.1% (60/5517)
+  vulnerable CWE-89       15.0% (62/412) | right CWE  14.6% (60/412)
+  vulnerable CWE-79        1.1% (8/707) | right CWE   0.4% (3/707)
+  vulnerable CWE-78        1.9% (1/53) | right CWE   0.0% (0/53)
+  vulnerable CWE-22        6.9% (32/467) | right CWE   6.9% (32/467)
+  cvefixes      vulnerable   9.7% (34/350) | secure   5.1% (33/641) | patched   5.1% (33/641)
+  javavulbench  vulnerable   5.0% (48/967) | secure   0.8% (36/4385) | patched   2.0% (15/757)
+  megavul       vulnerable   6.5% (21/322) | secure   1.4% (80/5869) | patched   5.7% (20/352)
+  PAIRS (696): flagged in both 28 | only vulnerable 33 | only fixed 3 | neither 632
+
+SEMGREP ALONE on train (n=10226, vulnerable=1298) | macro-F1 over 4 CWEs 0.094 | F1 of flagging everything 0.225
+   {'TP': 89, 'FP': 122, 'FN': 1209, 'precision': 0.422, 'recall': 0.069, 'F1': 0.118, 'FPR': 0.014}
+
+SEMGREP ALONE on val (n=1026, vulnerable=161) | macro-F1 over 4 CWEs 0.036 | F1 of flagging everything 0.271
+   {'TP': 5, 'FP': 15, 'FN': 156, 'precision': 0.25, 'recall': 0.031, 'F1': 0.055, 'FPR': 0.017}
+
+SEMGREP ALONE on test (n=1282, vulnerable=180) | macro-F1 over 4 CWEs 0.076 | F1 of flagging everything 0.246
+         TP    FP     FN  precision  recall     F1    FPR
+binary  9.0  12.0  171.0      0.429   0.050  0.090  0.011
+CWE-89  4.0   2.0   39.0      0.667   0.093  0.163  0.002
+CWE-79  0.0   0.0   73.0      0.000   0.000  0.000  0.000
+CWE-78  0.0   0.0    7.0      0.000   0.000  0.000  0.000
+CWE-22  5.0  10.0   52.0      0.333   0.088  0.139  0.008
+
+SEMGREP ALONE on ALL (n=12534, vulnerable=1639) | macro-F1 over 4 CWEs 0.087 | F1 of flagging everything 0.231
+           TP     FP      FN  precision  recall     F1    FPR
+binary  103.0  149.0  1536.0      0.409   0.063  0.109  0.014
+CWE-89   60.0   40.0   352.0      0.600   0.146  0.234  0.003
+CWE-79    3.0   17.0   704.0      0.150   0.004  0.008  0.001
+CWE-78    0.0    2.0    53.0      0.000   0.000  0.000  0.000
+CWE-22   32.0  106.0   435.0      0.232   0.069  0.106  0.009
+
+################ custom only: 333 findings on 224 methods
+COVERAGE (whole dataset)
+  vulnerable               5.1% (83/1639) | with the right CWE   4.7% (77/1639) | on a vulnerable line   2.0% (33/1639)
+  secure                   1.3% (141/10895)
+     patched               3.5% (62/1750)
+     random_project        0.3% (2/708)
+     same_file             0.7% (16/2153)
+     same_project          0.3% (2/767)
+     unchanged             1.1% (59/5517)
+  vulnerable CWE-89       11.4% (47/412) | right CWE  10.9% (45/412)
+  vulnerable CWE-79        0.8% (6/707) | right CWE   0.4% (3/707)
+  vulnerable CWE-78        1.9% (1/53) | right CWE   0.0% (0/53)
+  vulnerable CWE-22        6.2% (29/467) | right CWE   6.2% (29/467)
+  cvefixes      vulnerable   6.9% (24/350) | secure   5.1% (33/641) | patched   5.1% (33/641)
+  javavulbench  vulnerable   4.3% (42/967) | secure   0.8% (33/4385) | patched   1.7% (13/757)
+  megavul       vulnerable   5.3% (17/322) | secure   1.3% (75/5869) | patched   4.5% (16/352)
+  PAIRS (696): flagged in both 22 | only vulnerable 24 | only fixed 5 | neither 645
+
+SEMGREP ALONE on train (n=10226, vulnerable=1298) | macro-F1 over 4 CWEs 0.080 | F1 of flagging everything 0.225
+   {'TP': 73, 'FP': 118, 'FN': 1225, 'precision': 0.382, 'recall': 0.056, 'F1': 0.098, 'FPR': 0.013}
+
+SEMGREP ALONE on val (n=1026, vulnerable=161) | macro-F1 over 4 CWEs 0.037 | F1 of flagging everything 0.271
+   {'TP': 5, 'FP': 13, 'FN': 156, 'precision': 0.278, 'recall': 0.031, 'F1': 0.056, 'FPR': 0.015}
+
+SEMGREP ALONE on test (n=1282, vulnerable=180) | macro-F1 over 4 CWEs 0.035 | F1 of flagging everything 0.246
+         TP    FP     FN  precision  recall     F1    FPR
+binary  5.0  10.0  175.0      0.333   0.028  0.051  0.009
+CWE-89  0.0   0.0   43.0      0.000   0.000  0.000  0.000
+CWE-79  0.0   0.0   73.0      0.000   0.000  0.000  0.000
+CWE-78  0.0   0.0    7.0      0.000   0.000  0.000  0.000
+CWE-22  5.0  10.0   52.0      0.333   0.088  0.139  0.008
+
+SEMGREP ALONE on ALL (n=12534, vulnerable=1639) | macro-F1 over 4 CWEs 0.072 | F1 of flagging everything 0.231
+          TP     FP      FN  precision  recall     F1    FPR
+binary  83.0  141.0  1556.0      0.371   0.051  0.089  0.013
+CWE-89  45.0   37.0   367.0      0.549   0.109  0.182  0.003
+CWE-79   3.0   14.0   704.0      0.176   0.004  0.008  0.001
+CWE-78   0.0    0.0    53.0      0.000   0.000  0.000  0.000
+CWE-22  29.0  102.0   438.0      0.221   0.062  0.097  0.008
+
+top rules:
+rule_id
+seniordev-java-path-traversal                                 212
+seniordev-java-sql-injection                                   91
+seniordev-java-xss                                             30
+java.lang.security.audit.formatted-sql-string                  30
+java.spring.security.injection.tainted-sql-string              15
+java.spring.security.injection.tainted-file-path               11
+java.lang.security.audit.xss.no-direct-response-writer          4
+java.lang.security.audit.sqli.jpa-sqli                          4
+java.lang.security.audit.command-injection-process-builder      2

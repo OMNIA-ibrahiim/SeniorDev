@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "results": [
+    {
+      "file": "results\\sample_test_file.java",
+      "method_name": "getValidDirectoryPath",
+      "start_line": 5,
+      "end_line": 41,
+      "predicted_class": "SECURE",
+      "is_vulnerable": false,
+      "score": 0.7984258532524109,
+      "probabilities": {
+        "SECURE": 0.7984258532524109,
+        "CWE-89": 0.0027744832914322615,
+        "CWE-79": 0.005055081099271774,
+        "CWE-78": 0.001125746639445424,
+        "CWE-22": 0.192618727684021
+      },
+      "vulnerability_score": 0.2015741467475891,
+      "semgrep": {
+        "status": "ok",
+        "errors": [],
+        "findings": [
+          {
+            "rule_id": "seniordev-java-path-traversal",
+            "rule_source": "custom",
+            "cwe": "CWE-22",
+            "severity": "high",
+            "message": "Untrusted input is used to build a file path. Normalize and check it stays inside the allowed directory.",
+            "line_in_method": 8,
+            "line": 12,
+            "used_in_context": true
+          }
+        ]
+      },
+      "cwe_info": null,
+      "chunks": 2,
+      "model_version": {
+        "code_hash": "f2988d74531c393d",
+        "data_sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405",
+        "seed": 1,
+        "arm": "semgrep",
+        "trained_on": "2026-12-14"
+      }
+    },
+    {
+      "file": "results\\sample_test_file.java",
+      "method_name": "isValidFileName",
+      "start_line": 43,
+      "end_line": 51,
+      "predicted_class": "SECURE",
+      "is_vulnerable": false,
+      "score": 0.905683696269989,
+      "probabilities": {
+        "SECURE": 0.905683696269989,
+        "CWE-89": 0.0029976193327456713,
+        "CWE-79": 0.04916057735681534,
+        "CWE-78": 0.0014250774402171373,
+        "CWE-22": 0.0407332107424736
+      },
+      "vulnerability_score": 0.09431630373001099,
+      "semgrep": {
+        "status": "ok",
+        "errors": [],
+        "findings": []
+      },
+      "cwe_info": null,
+      "chunks": 1,
+      "model_version": {
+        "code_hash": "f2988d74531c393d",
+        "data_sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405",
+        "seed": 1,
+        "arm": "semgrep",
+        "trained_on": "2026-12-14"
+      }
+    },
+    {
+      "file": "results\\sample_test_file.java",
+      "method_name": "isValidFileContent",
+      "start_line": 53,
+      "end_line": 60,
+      "predicted_class": "SECURE",
+      "is_vulnerable": false,
+      "score": 0.9551898241043091,
+      "probabilities": {
+        "SECURE": 0.9551898241043091,
+        "CWE-89": 0.001664428156800568,
+        "CWE-79": 0.016914697363972664,
+        "CWE-78": 0.0009499879088252783,
+        "CWE-22": 0.025281062349677086
+      },
+      "vulnerability_score": 0.04481017589569092,
+      "semgrep": {
+        "status": "ok",
+        "errors": [],
+        "findings": []
+      },
+      "cwe_info": null,
+      "chunks": 1,
+      "model_version": {
+        "code_hash": "f2988d74531c393d",
+        "data_sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405",
+        "seed": 1,
+        "arm": "semgrep",
+        "trained_on": "2026-12-14"
+      }
+    },
+    {
+      "file": "results\\sample_test_file.java",
+      "method_name": "assertValidFileUpload",
+      "start_line": 62,
+      "end_line": 69,
+      "predicted_class": "SECURE",
+      "is_vulnerable": false,
+      "score": 0.8550154566764832,
+      "probabilities": {
+        "SECURE": 0.8550154566764832,
+        "CWE-89": 0.0025733779184520245,
+        "CWE-79": 0.033437713980674744,
+        "CWE-78": 0.0010683845030143857,
+        "CWE-22": 0.10790503025054932
+      },
+      "vulnerability_score": 0.14498454332351685,
+      "semgrep": {
+        "status": "ok",
+        "errors": [],
+        "findings": []
+      },
+      "cwe_info": null,
+      "chunks": 1,
+      "model_version": {
+        "code_hash": "f2988d74531c393d",
+        "data_sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405",
+        "seed": 1,
+        "arm": "semgrep",
+        "trained_on": "2026-12-14"
+      }
+    }
+  ],
+  "warnings": []
+}

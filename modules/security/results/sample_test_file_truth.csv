@@ -1,0 +1,5 @@
+sample_id,method_name,cls,is_vulnerable,cve_id
+jvb_vuln_003492,getValidDirectoryPath,CWE-22,1,CVE-2022-23457
+jvb_neg_same_file_029160,assertValidFileUpload,SECURE,0,CVE-2022-23457
+jvb_neg_same_file_029161,isValidFileContent,SECURE,0,CVE-2022-23457
+jvb_neg_same_file_029162,isValidFileName,SECURE,0,CVE-2022-23457

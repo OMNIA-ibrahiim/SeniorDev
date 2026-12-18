@@ -1,1 +1,10 @@
 # Python dependencies for this module only
+torch
+transformers
+numpy
+pandas
+scikit-learn
+requests
+semgrep==1.187.0    # the exact version: the model reads its findings
+tree-sitter
+tree-sitter-java
