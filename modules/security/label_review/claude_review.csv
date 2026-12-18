@@ -1,0 +1,181 @@
+﻿sample_id,cve_id,source,repo,method_name,cwe_label,verdict,cwe_ok,reason
+jvb_vuln_002826,CVE-2022-24881,javavulbench,ballcat-projects/ballcat-codegen,type,CWE-78,unrelated,no,"the type() method is not changed (only render's throws clause); and the CVE is template injection (CWE-94), not OS command"
+jvb_vuln_002827,CVE-2022-24881,javavulbench,ballcat-projects/ballcat-codegen,generatorCode,CWE-78,unrelated,no,"only wraps rendering errors in a business exception; template injection (CWE-94), not CWE-78"
+jvb_vuln_003179,CVE-2025-26074,javavulbench,conductor-oss/conductor,initEngine,CWE-78,real_fix,yes,Nashorn engine created with --no-java so scripts cannot reach Java classes (code injection leading to OS commands)
+jvb_vuln_003180,CVE-2025-26074,javavulbench,conductor-oss/conductor,validate,CWE-78,real_fix,yes,Nashorn engine created with --no-java
+jvb_vuln_003492,CVE-2022-23457,javavulbench,esapi/esapi-java-legacy,getValidDirectoryPath,CWE-22,real_fix,yes,replaces the string startsWith with a Path startsWith on canonical files (prefix bypass)
+jvb_vuln_003696,CVE-2024-28866,javavulbench,gocd/gocd,loadingPage,CWE-79,real_elsewhere,yes,now always loads the fixed loading page; the redirect_to handling is in the HTML/JS file
+jvb_vuln_003700,CVE-2021-43288,javavulbench,gocd/gocd,render,CWE-79,unrelated,yes,content renamed to unsafecontent on a constant text; behaviour unchanged
+jvb_vuln_003701,CVE-2021-43288,javavulbench,gocd/gocd,htmlBody,CWE-79,real_fix,yes,file name now goes through safecontent (HTML escaping)
+jvb_vuln_003702,CVE-2021-43288,javavulbench,gocd/gocd,htmlBody,CWE-79,real_fix,yes,folder name now goes through safecontent (HTML escaping)
+jvb_vuln_003703,CVE-2021-43288,javavulbench,gocd/gocd,HtmlElement,CWE-79,unrelated,yes,the HtmlElement constructor is not changed; the matched hunk is the content/safecontent methods next to it
+jvb_vuln_003704,CVE-2021-43288,javavulbench,gocd/gocd,render,CWE-79,unrelated,yes,only a blank line removed
+jvb_vuln_004227,CVE-2023-2196,javavulbench,jenkinsci/codedx-plugin,checkCSVFileMatches,CWE-22,real_fix,yes,adds a check that the path stays inside the workspace (NVD CWE-22; the description also names a missing permission check)
+jvb_vuln_004315,CVE-2022-25189,javavulbench,jenkinsci/custom-checkbox-parameter-plugin,CheckboxParameterDefinition,CWE-79,unrelated,yes,only changes how null/blank defaults are set; the escaping of the name is not here (probably in the jelly view)
+jvb_vuln_004563,CVE-2022-27207,javavulbench,jenkinsci/global-build-stats-plugin,getRenderer,CWE-79,real_fix,yes,URL-encodes the job/node/launcher filters put into the chart link
+jvb_vuln_004595,CVE-2021-22510,javavulbench,jenkinsci/hpe-application-automation-tools-plugin,doTestConvert,CWE-79,real_fix,yes,escapes the converted tests string put into HTML
+jvb_vuln_005030,CVE-2014-3678,javavulbench,jenkinsci/monitoring-plugin,doFilter,CWE-79,real_elsewhere,yes,adds a request filter rejecting quotes and < in parameters; the HTML output of the report is elsewhere
+jvb_vuln_005206,CVE-2018-1999007,javavulbench,jenkinsci/stapler,invoke,CWE-79,real_fix,yes,escapes node in the HTML 404 debug page
+jvb_vuln_005207,CVE-2018-1000997,javavulbench,jenkinsci/stapler,buildViewDispatchers,CWE-22,real_fix,yes,"adds an isBasename check before findScript, so a view name cannot traverse folders"
+jvb_vuln_005418,CVE-2022-25173,javavulbench,jenkinsci/workflow-cps-plugin,create,CWE-78,real_fix,yes,separate checkout dir per SCM and a canonical-path check of the script file
+jvb_vuln_005419,CVE-2022-25173,javavulbench,jenkinsci/workflow-cps-plugin,logInterpolationWarnings,CWE-78,unrelated,yes,SpotBugs workaround (copies envVars into a final variable)
+jvb_vuln_005754,CVE-2022-42111,javavulbench,liferay/liferay-portal,getTitle,CWE-79,real_fix,yes,escapes the sharing entry title
+jvb_vuln_005761,CVE-2025-43771,javavulbench,liferay/liferay-portal,getBody,CWE-79,unrelated,yes,pure rename of the helper; it already read escapedValue
+jvb_vuln_005762,CVE-2025-43771,javavulbench,liferay/liferay-portal,getLink,CWE-79,unrelated,yes,pure rename of the helper; it already read escapedValue
+jvb_vuln_005766,CVE-2022-42121,javavulbench,liferay/liferay-portal,_updateLayoutPageTemplateEntry,CWE-89,real_fix,yes,the name moved from string concat to PreparedStatement parameters
+jvb_vuln_005780,CVE-2022-42113,javavulbench,liferay/liferay-portal,_getRedirect,CWE-79,real_fix,yes,redirect parameter now goes through escapeRedirect
+jvb_vuln_005781,CVE-2022-42113,javavulbench,liferay/liferay-portal,getRedirect,CWE-79,real_fix,yes,redirect parameter now goes through escapeRedirect
+jvb_vuln_005782,CVE-2025-43815,javavulbench,liferay/liferay-portal,getLabel,CWE-79,real_fix,yes,escapes the back URL title
+jvb_vuln_005785,CVE-2025-43740,javavulbench,liferay/liferay-portal,activate,CWE-79,real_elsewhere,yes,only sets the sanitizer order; the unescape/sanitize logic is in the other sanitizers
+jvb_vuln_005794,CVE-2025-62246,javavulbench,liferay/liferay-portal,_getJSONArray,CWE-79,real_fix,yes,escapes screen name and full name in mentions
+jvb_vuln_005796,CVE-2021-33337,javavulbench,liferay/liferay-portal,_getFileEntryTypeMenuItem,CWE-79,real_fix,yes,escapes the document type name used as menu label
+jvb_vuln_005799,CVE-2023-44310,javavulbench,liferay/liferay-portal,_toJSONObject,CWE-79,real_fix,yes,adds an escaped title attribute for the page name (the name itself stays raw)
+jvb_vuln_005801,CVE-2025-62254,javavulbench,liferay/liferay-portal,doService,CWE-22,real_fix,no,"limits the number of combined files; the CVE is a denial of service (resource exhaustion), not path traversal"
+jvb_vuln_005807,CVE-2022-42111,javavulbench,liferay/liferay-portal,getBody,CWE-79,real_fix,yes,escapes the notification body message
+jvb_vuln_005818,CVE-2022-42121,javavulbench,liferay/liferay-portal,doUpgrade,CWE-89,unrelated,yes,follow-up refactor (reuse prepared statements); this method's query has only constants
+jvb_vuln_005819,CVE-2022-42121,javavulbench,liferay/liferay-portal,_updateLayoutPageTemplateEntry,CWE-89,unrelated,yes,follow-up refactor; the vulnerable version already uses parameters
+jvb_vuln_005824,CVE-2025-43746,javavulbench,liferay/liferay-portal,_createDDMFormFieldRenderingContext,CWE-79,real_fix,yes,escapes the portletNamespace and namespace request parameters
+jvb_vuln_005831,CVE-2025-43735,javavulbench,liferay/liferay-portal,getContent,CWE-79,real_fix,yes,escapes the widget URL put in the iframe src
+jvb_vuln_005843,CVE-2025-43753,javavulbench,liferay/liferay-portal,getSuccessMessage,CWE-79,real_fix,yes,escapes the success message
+jvb_vuln_005849,CVE-2022-42120,javavulbench,liferay/liferay-portal,_getPortletPreferencesMap,CWE-89,real_fix,yes,namespace moved from string concat to PreparedStatement parameters
+jvb_vuln_005868,CVE-2021-35463,javavulbench,liferay/liferay-portal,processStartTag,CWE-79,real_fix,yes,escapes searchValue written into the HTML value attribute
+jvb_vuln_005885,CVE-2025-43746,javavulbench,liferay/liferay-portal,doServeResource,CWE-79,unrelated,yes,commit adds a unit test; doServeResource is only moved and a helper made protected
+jvb_vuln_005894,CVE-2022-42121,javavulbench,liferay/liferay-portal,doUpgrade,CWE-89,unrelated,yes,follow-up refactor (inline method); already parameterized
+jvb_vuln_005895,CVE-2022-42121,javavulbench,liferay/liferay-portal,_updateLayoutPageTemplateEntry,CWE-89,unrelated,yes,follow-up refactor (inline method); already parameterized
+jvb_vuln_005901,CVE-2017-12645,javavulbench,liferay/liferay-portal,deployPortlet,CWE-79,real_elsewhere,yes,the fix moves the portletId check back to SecurityPortletContainerWrapper.check; this method only loses the deploy-time copy
+jvb_vuln_005902,CVE-2017-12645,javavulbench,liferay/liferay-portal,deployRemotePortlet,CWE-79,real_elsewhere,yes,"same: loses the deploy-time portletId check, which moves back to the request-time check"
+jvb_vuln_005903,CVE-2017-12645,javavulbench,liferay/liferay-portal,updatePortlet,CWE-79,unrelated,yes,updatePortlet is not changed; the hunk next to it deletes _checkValidPortletId
+jvb_vuln_005904,CVE-2017-12645,javavulbench,liferay/liferay-portal,_checkValidPortletId,CWE-79,real_elsewhere,yes,the deploy-time portletId validator removed; the check returns to SecurityPortletContainerWrapper.check
+jvb_vuln_005905,CVE-2017-12645,javavulbench,liferay/liferay-portal,getOwnerLayoutRequestWrapper,CWE-79,unrelated,yes,method not changed; only a @Deprecated annotation of the next method is removed
+jvb_vuln_005926,CVE-2025-43813,javavulbench,liferay/liferay-portal,_canonicalizePath,CWE-22,real_fix,yes,path canonicalization now skips empty parts (multiple slashes)
+jvb_vuln_005927,CVE-2025-62240,javavulbench,liferay/liferay-portal,toCalendarBookingJSONObject,CWE-79,real_fix,yes,escapes the calendar resource name
+jvb_vuln_005930,CVE-2025-43757,javavulbench,liferay/liferay-portal,_getDDMFormField,CWE-79,real_fix,yes,escapes the definition request parameter
+jvb_vuln_005948,CVE-2022-42117,javavulbench,liferay/liferay-portal,processStartTag,CWE-79,real_fix,yes,escapes the label value written to the JSP
+jvb_vuln_005953,CVE-2025-43770,javavulbench,liferay/liferay-portal,escapeJSLink,CWE-79,real_fix,yes,javascript: detection made case-insensitive and position-based in escapeJSLink
+jvb_vuln_005954,CVE-2025-43807,javavulbench,liferay/liferay-portal,handleException,CWE-79,real_fix,yes,escapes the publication name in the notification
+jvb_vuln_005955,CVE-2025-43807,javavulbench,liferay/liferay-portal,_getMessage,CWE-79,real_fix,yes,escapes the publication name in the message
+jvb_vuln_005957,CVE-2021-38265,javavulbench,liferay/liferay-portal,_getCollectionLayoutDefinitionJSON,CWE-79,real_fix,yes,escapes the collection title put into the layout definition
+jvb_vuln_005988,CVE-2025-43734,javavulbench,liferay/liferay-portal,writeLabel,CWE-79,real_fix,yes,escapes the button label
+jvb_vuln_005995,CVE-2025-43770,javavulbench,liferay/liferay-portal,escapeJSLink,CWE-79,real_fix,yes,javascript: detection changed to contains() to stop the null-byte bypass
+jvb_vuln_005996,CVE-2025-43744,javavulbench,liferay/liferay-portal,getClassTypeFields,CWE-79,real_fix,yes,escapes the DDM field label
+jvb_vuln_005997,CVE-2025-43744,javavulbench,liferay/liferay-portal,getScript,CWE-79,real_fix,yes,escapes the template variable label written as HTML
+jvb_vuln_005998,CVE-2023-44311,javavulbench,liferay/liferay-portal,redirect,CWE-79,real_fix,yes,escapes the code parameter inside the script block (error still raw)
+jvb_vuln_006007,CVE-2025-43771,javavulbench,liferay/liferay-portal,getBodyContent,CWE-79,real_fix,yes,uses escapedValue instead of originalValue for the body
+jvb_vuln_006011,CVE-2025-43731,javavulbench,liferay/liferay-portal,getTitle,CWE-79,real_fix,yes,escapes the category name in the title
+jvb_vuln_006022,CVE-2025-43774,javavulbench,liferay/liferay-portal,processStartTag,CWE-79,unclear,unclear,"escapes the subtitle, but the CVE was REJECTED (only in an unreleased beta feature)"
+jvb_vuln_006024,CVE-2023-44309,javavulbench,liferay/liferay-portal,_getMappedInfoItemFieldValue,CWE-79,real_fix,yes,reverses the condition so non-HTML field values are escaped
+jvb_vuln_006030,CVE-2025-43818,javavulbench,liferay/liferay-portal,toCalendarJSONObject,CWE-79,real_fix,yes,escapes the calendar name
+jvb_vuln_006037,CVE-2025-43742,javavulbench,liferay/liferay-portal,getFriendlyURL,CWE-79,real_fix,yes,escapes the friendly URL
+jvb_vuln_006038,CVE-2017-12645,javavulbench,liferay/liferay-portal,check,CWE-79,unclear,yes,this commit REMOVES the request-time portletId check (moved to deploy) and was later reverted; which commit fixed the CVE is unclear
+jvb_vuln_006048,CVE-2022-26597,javavulbench,liferay/liferay-portal,_getOpenGraphTag,CWE-79,real_fix,yes,escapes property and content in the meta tag
+jvb_vuln_006049,CVE-2025-43811,javavulbench,liferay/liferay-portal,getSearchEntries,CWE-79,real_fix,yes,escapes the user name in the table
+jvb_vuln_006127,CVE-2024-4701,javavulbench,netflix/genie,saveAttachments,CWE-22,real_fix,yes,"rejects any attachment filename containing "".."" (was only equal to "".."")"
+jvb_vuln_006337,CVE-2021-41152,javavulbench,openolat/openolat,parse,CWE-22,real_elsewhere,yes,keeps only selected file names that exist in the current container; the file access is in the Cmd* classes
+jvb_vuln_006338,CVE-2021-41152,javavulbench,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated; no path handling here
+jvb_vuln_006339,CVE-2021-41152,javavulbench,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection (validation elsewhere); also a message key change
+jvb_vuln_006340,CVE-2021-41152,javavulbench,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated; no path handling here
+jvb_vuln_006341,CVE-2021-41152,javavulbench,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+jvb_vuln_006342,CVE-2021-41152,javavulbench,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+jvb_vuln_006343,CVE-2021-41152,javavulbench,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+jvb_vuln_006344,CVE-2021-39180,javavulbench,openolat/openolat,unzip,CWE-22,real_fix,yes,adds targetDir.isInPath(entry name) before creating files from the ZIP
+jvb_vuln_006346,CVE-2021-39180,javavulbench,openolat/openolat,checkLockedFileBeforeUnzipNonStrict,CWE-22,unrelated,yes,only a //TODO comment added
+jvb_vuln_006347,CVE-2021-39180,javavulbench,openolat/openolat,processReturnFiles,CWE-22,unrelated,yes,only a //TODO comment added
+jvb_vuln_006348,CVE-2021-39180,javavulbench,openolat/openolat,preVisitDirectory,CWE-22,real_fix,yes,adds checkPath (normalize + startsWith destDir) before creating the directory
+jvb_vuln_006349,CVE-2021-39180,javavulbench,openolat/openolat,visitFile,CWE-22,real_fix,yes,adds normalize + startsWith(destDir) check before copying wiki files
+jvb_vuln_006351,CVE-2021-39180,javavulbench,openolat/openolat,visit,CWE-22,unrelated,yes,"follow-up commit: only a depth limit on walkFileTree and a closeQuietly change, no path check"
+jvb_vuln_006352,CVE-2021-39180,javavulbench,openolat/openolat,searchRootDirectory,CWE-22,unrelated,yes,only a depth limit on walkFileTree
+jvb_vuln_006353,CVE-2021-39180,javavulbench,openolat/openolat,copyResource,CWE-22,unrelated,yes,only a depth limit on walkFileTree; the path check is in the visitor
+jvb_vuln_006354,CVE-2021-39180,javavulbench,openolat/openolat,evaluate,CWE-22,unrelated,yes,only a depth limit on walkFileTree
+jvb_vuln_006359,CVE-2021-41242,javavulbench,openolat/openolat,createChildContainer,CWE-22,real_fix,yes,"adds isInPath(name) before new File(base, name).mkdir()"
+jvb_vuln_006360,CVE-2021-41242,javavulbench,openolat/openolat,createChildLeaf,CWE-22,real_fix,yes,adds isInPath(name) before creating the file; also log format changes
+jvb_vuln_006362,CVE-2021-41242,javavulbench,openolat/openolat,attachToPost,CWE-22,unrelated,yes,only protected changed to private
+jvb_vuln_006363,CVE-2021-41242,javavulbench,openolat/openolat,attachTaskFile,CWE-22,real_elsewhere,yes,"drops the ""/"" prefix on the user filename so the new isInPath check in createChildLeaf applies"
+jvb_vuln_006364,CVE-2021-41242,javavulbench,openolat/openolat,configure,CWE-22,real_elsewhere,yes,"drops the ""/"" prefix on the user filename so the new isInPath check applies"
+jvb_vuln_006365,CVE-2021-41242,javavulbench,openolat/openolat,configure,CWE-22,real_elsewhere,yes,"drops the ""/"" prefix on the user filename so the new isInPath check applies"
+jvb_vuln_006366,CVE-2021-41242,javavulbench,openolat/openolat,servlet31,CWE-22,real_fix,yes,"rejects a submitted multipart filename containing "".."""
+jvb_vuln_007141,CVE-2020-26217,javavulbench,x-stream/xstream,setupSecurity,CWE-78,real_fix,no,"adds a type to the XStream deny list (unsafe deserialization, CWE-502 more than CWE-78); the commit names CVE-2017-9805, not this CVE"
+cvf_166883808749893,CVE-2014-125083,cvefixes,anantlabs/google-enterprise-connector-dctm,getUserName,CWE-89,real_fix,yes,escapes userLoginName and domainName that are concatenated into the DQL query
+cvf_62830496459733,CVE-2016-15018,cvefixes,krailorg/krail-jpa,write,CWE-89,unrelated,yes,"deleted DAO class; write only delegates to find/save, no query built here"
+cvf_260744718318859,CVE-2016-15018,cvefixes,krailorg/krail-jpa,count,CWE-89,unrelated,yes,"deleted DAO class; count by entity class, no user input in the query"
+cvf_256004047480498,CVE-2016-15018,cvefixes,krailorg/krail-jpa,deleteValue,CWE-89,real_fix,yes,"runs createQuery on the string from selectFromKey, which puts key values into the JPQL text; removed by the fix"
+cvf_106346620604841,CVE-2016-15018,cvefixes,krailorg/krail-jpa,find,CWE-89,real_fix,yes,runs createQuery(select.toString()) with key values inlined in the JPQL; removed by the fix
+cvf_222241172631069,CVE-2016-15018,cvefixes,krailorg/krail-jpa,DefaultJpaPatternDao_LongInt,CWE-89,unrelated,yes,constructor of a deleted DAO class
+cvf_79543715193902,CVE-2016-15018,cvefixes,krailorg/krail-jpa,keyToEntity,CWE-89,unrelated,yes,"builds an entity object, no query"
+cvf_74775688749087,CVE-2016-15018,cvefixes,krailorg/krail-jpa,selectEntity,CWE-89,real_elsewhere,yes,builds the JPQL text with i18nkey/locale values inlined; executed by createQuery in find()
+cvf_85008053714038,CVE-2016-15018,cvefixes,krailorg/krail-jpa,selectFromKey,CWE-89,real_elsewhere,yes,builds the JPQL text with key values inlined; executed by createQuery in deleteValue()
+cvf_259383796581016,CVE-2016-15018,cvefixes,krailorg/krail-jpa,getValue,CWE-89,unrelated,yes,only delegates to find(); deleted with its class
+cvf_146277103807370,CVE-2016-15018,cvefixes,krailorg/krail-jpa,PatternEntity_LongInt,CWE-89,unrelated,yes,entity constructor of a deleted entity class
+cvf_15194315274259,CVE-2016-15018,cvefixes,krailorg/krail-jpa,PatternEntity_LongInt,CWE-89,unrelated,yes,empty entity constructor of a deleted class
+cvf_259038710366580,CVE-2016-15018,cvefixes,krailorg/krail-jpa,entityName,CWE-89,unrelated,yes,"entityName made final to silence a FindBugs warning; returns the entity class name, not user input"
+cvf_25930073335470,CVE-2016-15018,cvefixes,krailorg/krail-jpa,provideOptionDao,CWE-89,unrelated,yes,only rebinds OptionDao to the renamed DAO class
+cvf_129938980015771,CVE-2016-15018,cvefixes,krailorg/krail-jpa,providePatternDao,CWE-89,unrelated,yes,only rebinds PatternDao to the renamed DAO class
+cvf_172087752923429,CVE-2016-15018,cvefixes,krailorg/krail-jpa,get,CWE-89,unrelated,yes,only switches the entity class name (rename)
+cvf_145680924468561,CVE-2016-15018,cvefixes,krailorg/krail-jpa,selectSingleRank,CWE-89,real_elsewhere,yes,"builds the Select with rank/key values inlined; the query runs in find(), whose createQuery the fix removes"
+cvf_90722041995694,CVE-2016-15018,cvefixes,krailorg/krail-jpa,getValue,CWE-89,unrelated,yes,refactor to getValueAsString; no query here
+cvf_80035542764515,CVE-2016-15018,cvefixes,krailorg/krail-jpa,DefaultOptionJpaDao_LongInt,CWE-89,unrelated,yes,constructor of the renamed DAO class
+cvf_27262253171093,CVE-2016-15018,cvefixes,krailorg/krail-jpa,write,CWE-89,unrelated,yes,"write moved to the base class; persists an entity, no query string"
+cvf_81876636770082,CVE-2016-15018,cvefixes,krailorg/krail-jpa,deleteValue,CWE-89,unrelated,yes,"deleteValue moved to the base class; uses find(), no query string here"
+cvf_241585113012860,CVE-2016-15018,cvefixes,krailorg/krail-jpa,count,CWE-89,unrelated,yes,"count by entity class, only the class name changed"
+cvf_66879097387423,CVE-2016-15018,cvefixes,krailorg/krail-jpa,find,CWE-89,real_fix,yes,createQuery(select.statement()) with user key values inlined in the JPQL; the fix removes it
+cvf_32225241371704,CVE-2016-15018,cvefixes,krailorg/krail-jpa,clear,CWE-89,unrelated,yes,DELETE FROM + entity class name: no user input; the fix keeps the concatenation and only suppresses the warning
+cvf_205019245187532,CVE-2016-15018,cvefixes,krailorg/krail-jpa,OptionEntity_LongInt,CWE-89,unrelated,yes,empty constructor of a deleted entity class
+cvf_6230615732202,CVE-2016-15018,cvefixes,krailorg/krail-jpa,setUserHierarchyName,CWE-89,unrelated,yes,setter of a deleted entity class
+cvf_175865108570535,CVE-2016-15018,cvefixes,krailorg/krail-jpa,OptionEntity_LongInt,CWE-89,unrelated,yes,entity constructor of a deleted entity class
+cvf_246866067949246,CVE-2016-15018,cvefixes,krailorg/krail-jpa,setOptionKey,CWE-89,unrelated,yes,setter of a deleted entity class
+cvf_109464649128184,CVE-2016-15018,cvefixes,krailorg/krail-jpa,setRankName,CWE-89,unrelated,yes,setter of a deleted entity class
+cvf_185220352570309,CVE-2021-43288,cvefixes,gocd/gocd,render,CWE-79,unrelated,yes,content renamed to unsafecontent on a constant text; behaviour unchanged
+cvf_99141968213537,CVE-2021-43288,cvefixes,gocd/gocd,htmlBody,CWE-79,real_fix,yes,file name now goes through safecontent (HTML escaping)
+cvf_197968560747431,CVE-2021-43288,cvefixes,gocd/gocd,htmlBody,CWE-79,real_fix,yes,folder name now goes through safecontent (HTML escaping)
+cvf_177013000868100,CVE-2021-43288,cvefixes,gocd/gocd,content,CWE-79,real_elsewhere,yes,the raw content(String) helper is only renamed; an escaping variant is added and used by the callers
+cvf_169134131510928,CVE-2023-28629,cvefixes,gocd/gocd,visit,CWE-79,unrelated,yes,only generic types added; the fix is in the Freemarker templates
+cvf_170598286152340,CVE-2023-28629,cvefixes,gocd/gocd,json,CWE-79,unrelated,yes,only the return generic type changed
+cvf_246653997481172,CVE-2023-28629,cvefixes,gocd/gocd,visit,CWE-79,unrelated,yes,only generic types added
+cvf_141770116228973,CVE-2021-39180,cvefixes,openolat/openolat,unzipNonStrict,CWE-22,unrelated,yes,only a //TODO comment added
+cvf_271958270149856,CVE-2021-39180,cvefixes,openolat/openolat,unzip,CWE-22,real_fix,yes,adds targetDir.isInPath(entry name) before creating files from the ZIP
+cvf_20736741554148,CVE-2021-39180,cvefixes,openolat/openolat,preVisitDirectory,CWE-22,real_fix,yes,adds checkPath before creating the directory
+cvf_176184805241212,CVE-2021-39180,cvefixes,openolat/openolat,visitFile,CWE-22,real_fix,yes,adds normalize + startsWith(destDir) check before copying wiki files
+cvf_155227508214751,CVE-2021-39180,cvefixes,openolat/openolat,evaluate,CWE-22,unrelated,yes,only a depth limit on walkFileTree
+cvf_221001365078926,CVE-2021-39180,cvefixes,openolat/openolat,evaluate,CWE-22,unrelated,yes,only a depth limit on walkFileTree
+cvf_204047034175142,CVE-2021-39180,cvefixes,openolat/openolat,importWiki,CWE-22,unrelated,yes,only a depth limit on walkFileTree; the path check is in ImportVisitor.visitFile
+cvf_14813819434220,CVE-2021-41152,cvefixes,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+cvf_133901089304660,CVE-2021-41152,cvefixes,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection (validation elsewhere); also a message key change
+cvf_198018597510693,CVE-2021-41152,cvefixes,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+cvf_87091781540512,CVE-2021-41152,cvefixes,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+cvf_148788018249926,CVE-2021-41152,cvefixes,openolat/openolat,execute,CWE-22,real_elsewhere,yes,passes the current container to FileSelection so the selection is validated
+cvf_169157195919856,CVE-2021-41242,cvefixes,openolat/openolat,createChildLeaf,CWE-22,real_fix,yes,adds isInPath(name) before creating the file
+cvf_155867260393972,CVE-2021-41242,cvefixes,openolat/openolat,createChildContainer,CWE-22,real_fix,yes,adds isInPath(name) before mkdir
+cvf_70322688881839,CVE-2021-41242,cvefixes,openolat/openolat,attachToPost,CWE-22,unrelated,yes,only protected changed to private
+cvf_89053154804663,CVE-2021-41242,cvefixes,openolat/openolat,configure,CWE-22,real_elsewhere,yes,"drops the ""/"" prefix on the user filename so the new isInPath check applies"
+cvf_8130133512768,CVE-2021-41242,cvefixes,openolat/openolat,attachTaskFile,CWE-22,real_elsewhere,yes,"drops the ""/"" prefix on the user filename so the new isInPath check applies"
+cvf_153968370037132,CVE-2021-41242,cvefixes,openolat/openolat,configure,CWE-22,real_elsewhere,yes,"drops the ""/"" prefix on the user filename so the new isInPath check applies"
+cvf_118557703853149,CVE-2022-4593,cvefixes,retra/retra-system,filterActiveProject,CWE-79,unrelated,yes,only a null/empty check on the project set
+cvf_3344288006339,CVE-2022-4593,cvefixes,retra/retra-system,decorate,CWE-79,real_fix,yes,escapes the email value before building the mailto link
+cvf_245558106480227,CVE-2022-4593,cvefixes,retra/retra-system,decorate,CWE-79,real_fix,yes,"escapes the type name, comment and string values"
+cvf_171528169175782,CVE-2022-4593,cvefixes,retra/retra-system,getLinkableText,CWE-79,real_fix,yes,escapes the Jira summary before putting it in the link
+cvf_218261602920534,CVE-2022-4593,cvefixes,retra/retra-system,updateDescriptionGuiImpl,CWE-79,real_fix,yes,escapes the worklog description before rendering
+cvf_193467560411987,CVE-2022-4593,cvefixes,retra/retra-system,getLov,CWE-79,unrelated,yes,fixes an inverted null condition
+cvf_70242136592474,CVE-2022-4593,cvefixes,retra/retra-system,compare,CWE-79,unrelated,yes,null-safe comparator
+cvf_172672594177583,CVE-2022-4593,cvefixes,retra/retra-system,generateOption,CWE-79,real_fix,yes,escapes value and label of the option tag
+mv92v,CVE-2023-29638,megavul,winterchens/my-site,upload,CWE-79,unrelated,yes,only a comment changed; the XSS fix is in ContentServiceImpl/XSSUtil
+mv355v,CVE-2021-45746,megavul,webankpartners/wecube-platform,performUploadPackage,CWE-22,real_fix,yes,"rejects / and \ in the upload filename before new File(localFilePath, name)"
+mv1297v,CVE-2016-15018,megavul,krailorg/krail-jpa,get,CWE-89,unrelated,yes,only switches the entity class name (rename)
+mv1299v,CVE-2016-15018,megavul,krailorg/krail-jpa,find,CWE-89,unrelated,yes,interface method signature changed (return type)
+mv1300v,CVE-2016-15018,megavul,krailorg/krail-jpa,providePatternDao,CWE-89,unrelated,yes,only rebinds PatternDao to the renamed DAO class
+mv1301v,CVE-2016-15018,megavul,krailorg/krail-jpa,provideOptionDao,CWE-89,unrelated,yes,only rebinds the DAOs to the renamed classes
+mv1334v,CVE-2016-15018,megavul,krailorg/krail-jpa,findAll,CWE-89,unrelated,yes,"only a @SuppressFBWarnings annotation added; findAll uses the entity class name, not user input"
+mv1335v,CVE-2016-15018,megavul,krailorg/krail-jpa,entityName,CWE-89,unrelated,yes,entityName made final to silence a FindBugs warning; not user input
+mv1336v,CVE-2016-15018,megavul,krailorg/krail-jpa,count,CWE-89,unrelated,yes,only a @SuppressFBWarnings annotation added
+mv2324v,CVE-2023-28629,megavul,gocd/gocd,visit,CWE-79,unrelated,yes,only generic types added; the fix is in the Freemarker templates
+mv2325v,CVE-2023-28629,megavul,gocd/gocd,visit,CWE-79,unrelated,yes,only generic types added
+mv3418v,CVE-2021-20218,megavul,fabric8io/kubernetes-client,copyDir,CWE-22,real_fix,yes,"normalizes the tar entry name before new File(destination, name)"
+mv4229v,CVE-2022-29183,megavul,gocd/gocd,errorPage,CWE-79,real_fix,yes,HTML-escapes the error message inserted into the error page
+mv4696v,CVE-2021-39180,megavul,openolat/openolat,processResource,CWE-22,real_fix,yes,adds normalize + startsWith(parentPath) checks before using item and material paths
+mv4707v,CVE-2021-39180,megavul,openolat/openolat,visitFile,CWE-22,real_fix,yes,adds checkPath(destFile) before converting or copying each file
+mv4718v,CVE-2021-39180,megavul,openolat/openolat,unzipNonStrict,CWE-22,unrelated,yes,unzipNonStrict only gets a //TODO comment (the matched check is in unzip)
+mv4721v,CVE-2021-39180,megavul,openolat/openolat,xxunzip,CWE-22,real_fix,yes,"adds normalize + startsWith(outPath) check before new File(outdir, entry name)"
+mv5268v,CVE-2021-43289,megavul,gocd/gocd,getArtifact,CWE-22,real_elsewhere,yes,adds a stageCounter format check; the artifact path is built in other services
+mv5269v,CVE-2021-43289,megavul,gocd/gocd,consoleout,CWE-22,real_elsewhere,yes,adds a stageCounter format check; the path is built elsewhere
+mv5285v,CVE-2021-43289,megavul,gocd/gocd,postArtifact,CWE-22,real_elsewhere,yes,adds a stageCounter format check before the upload; the path is built elsewhere
+mv5286v,CVE-2021-43289,megavul,gocd/gocd,putArtifact,CWE-22,real_elsewhere,yes,adds a stageCounter format check before the upload; the path is built elsewhere
+mv5686v,CVE-2018-20736,megavul,wso2/carbon-apimgt,jsFunction_getDocument,CWE-79,unrelated,yes,only changes the anonymous user constant; nothing about the forum XSS
+mv6444v,CVE-2019-15566,megavul,alfresco/alfresco-android-app,query,CWE-89,real_fix,yes,setStrict and a projection map on the SQLiteQueryBuilder stop injection through the projection columns

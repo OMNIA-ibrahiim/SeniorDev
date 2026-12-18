@@ -1,0 +1,38 @@
+# data (local only; never pushed)
+*.jsonl
+!stage1_semgrep/results/findings.jsonl
+data_card.json
+
+# model outputs, bundles, archives
+*.npz
+*.zip
+*.safetensors
+*.bin
+final_model/
+archive/
+
+# files that contain method code from the dataset (local only)
+label_review/train_val/batches/
+label_review/calibration/batch_*
+label_review/for_you_20.md
+label_review/review_input.jsonl
+stage1_semgrep/results/semgrep_flagged.csv
+stage1_semgrep/results/scan_info.json
+stage1_semgrep/results/team_rules/scan_info.json
+results/sample_test_file.java
+results/error_analysis.md
+docs/DATA_QUALITY.md
+
+# local rules for the assistant
+CLAUDE.md
+
+# caches
+__pycache__/
+*.pyc
+.pytest_cache/
+label_review/cache/
+.ipynb_checkpoints/
+.venv/
+
+# the submission package (built by scripts/make_submission.py; holds data and the model)
+submission/

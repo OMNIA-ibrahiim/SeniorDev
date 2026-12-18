@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SeniorDev Security module - Semgrep standardized output",
+  "type": "object",
+  "required": [
+    "pr_id",
+    "status",
+    "reason_code",
+    "scanner",
+    "findings",
+    "summary",
+    "errors",
+    "logs_path",
+    "duration_s"
+  ],
+  "properties": {
+    "pr_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "scanned",
+        "partial",
+        "failed"
+      ]
+    },
+    "reason_code": {
+      "type": "string"
+    },
+    "scanner": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "rulesets",
+        "custom_rules"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "rulesets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "custom_rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total",
+        "dropped_out_of_scope",
+        "duplicates_merged",
+        "by_cwe"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "dropped_out_of_scope": {
+          "type": "integer"
+        },
+        "duplicates_merged": {
+          "type": "integer"
+        },
+        "by_cwe": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "message"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "logs_path": {
+      "type": "string"
+    },
+    "duration_s": {
+      "type": "number"
+    }
+  },
+  "definitions": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "finding_id",
+        "rule_id",
+        "rule_source",
+        "message",
+        "severity",
+        "scanner_severity",
+        "confidence",
+        "vulnerability_type",
+        "cwe",
+        "location",
+        "snippet",
+        "function_id",
+        "in_changed_range",
+        "also_matched_by",
+        "raw_ref"
+      ],
+      "properties": {
+        "finding_id": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "rule_source": {
+          "enum": [
+            "registry",
+            "custom"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "scanner_severity": {
+          "enum": [
+            "INFO",
+            "WARNING",
+            "ERROR"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            null
+          ]
+        },
+        "vulnerability_type": {
+          "enum": [
+            "sql_injection",
+            "path_traversal",
+            "xss",
+            "os_command_injection"
+          ]
+        },
+        "cwe": {
+          "type": "object",
+          "required": [
+            "id",
+            "name",
+            "mapping_source",
+            "original_id"
+          ],
+          "properties": {
+            "id": {
+              "enum": [
+                "CWE-89",
+                "CWE-22",
+                "CWE-79",
+                "CWE-78"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "mapping_source": {
+              "enum": [
+                "rule_metadata",
+                "custom_map"
+              ]
+            },
+            "original_id": {
+              "type": "string",
+              "pattern": "^CWE-[0-9]+$"
+            }
+          }
+        },
+        "location": {
+          "type": "object",
+          "required": [
+            "file",
+            "start_line",
+            "end_line",
+            "start_col",
+            "end_col"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "start_line": {
+              "type": "integer"
+            },
+            "end_line": {
+              "type": "integer"
+            },
+            "start_col": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "end_col": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "function_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "in_changed_range": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "also_matched_by": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "raw_ref": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

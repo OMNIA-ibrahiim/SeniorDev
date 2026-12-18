@@ -1,0 +1,256 @@
+# Copy of third_party/semgrep_integration/rules/seniordev_java.yaml with one change, marked WIDER (decided 2026-12-12).
+rules:
+  # SeniorDev custom Java taint rules (4 supported CWEs). Generated shape: same sources for every rule.
+  # Taint mode = Semgrep follows a value from a source to a sink inside one method.
+  - id: seniordev-java-sql-injection
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted input reaches a SQL statement built as a string. Use PreparedStatement with bound parameters.
+    metadata:
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"]
+      seniordev_type: sql_injection
+      confidence: MEDIUM
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: (HttpServletRequest $R).getParameter(...)
+              - pattern: (HttpServletRequest $R).getParameterValues(...)
+              - pattern: (HttpServletRequest $R).getParameterMap(...)
+              - pattern: (HttpServletRequest $R).getParameterNames(...)
+              - pattern: (HttpServletRequest $R).getHeader(...)
+              - pattern: (HttpServletRequest $R).getHeaders(...)
+              - pattern: (HttpServletRequest $R).getQueryString(...)
+              - pattern: (HttpServletRequest $R).getPathInfo(...)
+              - pattern: (HttpServletRequest $R).getRequestURI(...)
+              - pattern: (HttpServletRequest $R).getReader(...)
+              - pattern: (HttpServletRequest $R).getInputStream(...)
+              - pattern: (Cookie $C).getValue(...)
+              - pattern: (javax.servlet.http.Cookie $C).getValue(...)
+      - patterns:                       # WIDER than the team rule: any parameter of any method, not only public + String
+          - pattern-inside: |
+              $RET $M(..., $T $P, ...) { ... }
+          - focus-metavariable: $P
+    pattern-propagators:
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      - pattern: $M.put($K, $X)
+        from: $X
+        to: $M
+      - pattern: $B.append($X)
+        from: $X
+        to: $B
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $S.executeQuery($Q, ...)
+              - pattern: $S.executeUpdate($Q, ...)
+              - pattern: $S.execute($Q, ...)
+              - pattern: $S.executeLargeUpdate($Q, ...)
+              - pattern: $S.addBatch($Q)
+              - pattern: $C.prepareStatement($Q, ...)
+              - pattern: $C.prepareCall($Q, ...)
+              - pattern: $C.createQuery($Q, ...)
+              - pattern: $C.createNativeQuery($Q, ...)
+              - pattern: $J.queryForRowSet($Q, ...)
+              - pattern: $J.queryForObject($Q, ...)
+              - pattern: $J.queryForList($Q, ...)
+              - pattern: $J.queryForMap($Q, ...)
+              - pattern: $J.batchUpdate($Q, ...)
+          - focus-metavariable: $Q
+      - patterns:
+          - pattern-either:
+              - pattern: $J.query($Q, ...)
+              - pattern: $J.update($Q, ...)
+              - pattern: $J.execute($Q, ...)
+          - metavariable-regex:
+              metavariable: $J
+              regex: '(?i).*(jdbc|template).*'
+          - focus-metavariable: $Q
+
+  - id: seniordev-java-os-command-injection
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted input reaches an OS command. Avoid shell commands or validate against an allow-list.
+    metadata:
+      cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')"]
+      seniordev_type: os_command_injection
+      confidence: MEDIUM
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: (HttpServletRequest $R).getParameter(...)
+              - pattern: (HttpServletRequest $R).getParameterValues(...)
+              - pattern: (HttpServletRequest $R).getParameterMap(...)
+              - pattern: (HttpServletRequest $R).getParameterNames(...)
+              - pattern: (HttpServletRequest $R).getHeader(...)
+              - pattern: (HttpServletRequest $R).getHeaders(...)
+              - pattern: (HttpServletRequest $R).getQueryString(...)
+              - pattern: (HttpServletRequest $R).getPathInfo(...)
+              - pattern: (HttpServletRequest $R).getRequestURI(...)
+              - pattern: (HttpServletRequest $R).getReader(...)
+              - pattern: (HttpServletRequest $R).getInputStream(...)
+              - pattern: (Cookie $C).getValue(...)
+              - pattern: (javax.servlet.http.Cookie $C).getValue(...)
+      - patterns:                       # WIDER than the team rule: any parameter of any method, not only public + String
+          - pattern-inside: |
+              $RET $M(..., $T $P, ...) { ... }
+          - focus-metavariable: $P
+    pattern-propagators:
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      - pattern: $M.put($K, $X)
+        from: $X
+        to: $M
+      - pattern: $B.append($X)
+        from: $X
+        to: $B
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: Runtime.getRuntime().exec($C, ...)
+              - pattern: (Runtime $RT).exec($C, ...)
+              - pattern: new ProcessBuilder($C, ...)
+              - pattern: (ProcessBuilder $PB).command($C, ...)
+              - pattern: (java.lang.Runtime $RT).exec($C, ...)
+              - pattern: new java.lang.ProcessBuilder($C, ...)
+              - pattern: (java.lang.ProcessBuilder $PB).command($C, ...)
+          - focus-metavariable: $C
+
+  - id: seniordev-java-path-traversal
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted input is used to build a file path. Normalize and check it stays inside the allowed directory.
+    metadata:
+      cwe: ["CWE-22: Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')"]
+      seniordev_type: path_traversal
+      confidence: MEDIUM
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: (HttpServletRequest $R).getParameter(...)
+              - pattern: (HttpServletRequest $R).getParameterValues(...)
+              - pattern: (HttpServletRequest $R).getParameterMap(...)
+              - pattern: (HttpServletRequest $R).getParameterNames(...)
+              - pattern: (HttpServletRequest $R).getHeader(...)
+              - pattern: (HttpServletRequest $R).getHeaders(...)
+              - pattern: (HttpServletRequest $R).getQueryString(...)
+              - pattern: (HttpServletRequest $R).getPathInfo(...)
+              - pattern: (HttpServletRequest $R).getRequestURI(...)
+              - pattern: (HttpServletRequest $R).getReader(...)
+              - pattern: (HttpServletRequest $R).getInputStream(...)
+              - pattern: (Cookie $C).getValue(...)
+              - pattern: (javax.servlet.http.Cookie $C).getValue(...)
+      - patterns:                       # WIDER than the team rule: any parameter of any method, not only public + String
+          - pattern-inside: |
+              $RET $M(..., $T $P, ...) { ... }
+          - focus-metavariable: $P
+    pattern-propagators:
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      - pattern: $M.put($K, $X)
+        from: $X
+        to: $M
+      - pattern: $B.append($X)
+        from: $X
+        to: $B
+    pattern-sanitizers:
+      - pattern: FilenameUtils.getName(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new File($DIR, $F)
+              - pattern: new File($F)
+              - pattern: new FileInputStream($F)
+              - pattern: new FileOutputStream($F, ...)
+              - pattern: new FileReader($F)
+              - pattern: new FileWriter($F, ...)
+              - pattern: new RandomAccessFile($F, ...)
+              - pattern: Paths.get($F, ...)
+              - pattern: Path.of($F, ...)
+              - pattern: new java.io.File($DIR, $F)
+              - pattern: new java.io.File($F)
+              - pattern: new java.io.FileInputStream($F)
+              - pattern: new java.io.FileOutputStream($F, ...)
+              - pattern: new java.io.FileReader($F)
+              - pattern: new java.io.FileWriter($F, ...)
+              - pattern: new java.io.RandomAccessFile($F, ...)
+              - pattern: java.nio.file.Paths.get($F, ...)
+              - pattern: java.nio.file.Path.of($F, ...)
+          - focus-metavariable: $F
+
+  - id: seniordev-java-xss
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Untrusted input is written to the HTTP response without HTML encoding.
+    metadata:
+      cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"]
+      seniordev_type: xss
+      confidence: MEDIUM
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: (HttpServletRequest $R).getParameter(...)
+              - pattern: (HttpServletRequest $R).getParameterValues(...)
+              - pattern: (HttpServletRequest $R).getParameterMap(...)
+              - pattern: (HttpServletRequest $R).getParameterNames(...)
+              - pattern: (HttpServletRequest $R).getHeader(...)
+              - pattern: (HttpServletRequest $R).getHeaders(...)
+              - pattern: (HttpServletRequest $R).getQueryString(...)
+              - pattern: (HttpServletRequest $R).getPathInfo(...)
+              - pattern: (HttpServletRequest $R).getRequestURI(...)
+              - pattern: (HttpServletRequest $R).getReader(...)
+              - pattern: (HttpServletRequest $R).getInputStream(...)
+              - pattern: (Cookie $C).getValue(...)
+              - pattern: (javax.servlet.http.Cookie $C).getValue(...)
+      - patterns:                       # WIDER than the team rule: any parameter of any method, not only public + String
+          - pattern-inside: |
+              $RET $M(..., $T $P, ...) { ... }
+          - focus-metavariable: $P
+    pattern-propagators:
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      - pattern: $M.put($K, $X)
+        from: $X
+        to: $M
+      - pattern: $B.append($X)
+        from: $X
+        to: $B
+    pattern-sanitizers:
+      - pattern: StringEscapeUtils.escapeHtml4(...)
+      - pattern: StringEscapeUtils.escapeHtml(...)
+      - pattern: HtmlUtils.htmlEscape(...)
+      - pattern: Encode.forHtml(...)
+      - pattern: Encode.forHtmlContent(...)
+      - pattern: ESAPI.encoder().encodeForHTML(...)
+      - pattern: ESAPI.encoder().encodeForHTMLAttribute(...)
+      - pattern: org.owasp.esapi.ESAPI.encoder().encodeForHTML(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $RESP.getWriter().write($X, ...)
+              - pattern: $RESP.getWriter().print($X)
+              - pattern: $RESP.getWriter().println($X)
+              - pattern: $RESP.getWriter().append($X)
+              - pattern: (PrintWriter $W).write($X, ...)
+              - pattern: (PrintWriter $W).print($X)
+              - pattern: (PrintWriter $W).println($X)
+              - pattern: (PrintWriter $W).append($X)
+              - pattern: (java.io.PrintWriter $W).write($X, ...)
+              - pattern: (java.io.PrintWriter $W).print($X)
+              - pattern: (java.io.PrintWriter $W).println($X)
+          - focus-metavariable: $X
+      - patterns:
+          - pattern-either:
+              - pattern: $RESP.getWriter().printf($FMT, ...)
+              - pattern: $RESP.getWriter().format($FMT, ...)
+              - pattern: (PrintWriter $W).printf($FMT, ...)
+              - pattern: (PrintWriter $W).format($FMT, ...)
+          - focus-metavariable: $FMT

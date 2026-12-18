@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "results": [
+    {
+      "file": "results\\demo_sqli_before.java",
+      "method_name": "getUser",
+      "start_line": 5,
+      "end_line": 9,
+      "predicted_class": "CWE-89",
+      "is_vulnerable": true,
+      "score": 0.9942243695259094,
+      "probabilities": {
+        "SECURE": 0.0027167804073542356,
+        "CWE-89": 0.9942243695259094,
+        "CWE-79": 0.0009022138547152281,
+        "CWE-78": 0.0012284221593290567,
+        "CWE-22": 0.0009282433893531561
+      },
+      "vulnerability_score": 0.9972832195926458,
+      "semgrep": {
+        "status": "ok",
+        "errors": [],
+        "findings": [
+          {
+            "rule_id": "seniordev-java-sql-injection",
+            "rule_source": "custom",
+            "cwe": "CWE-89",
+            "severity": "high",
+            "message": "Untrusted input reaches a SQL statement built as a string. Use PreparedStatement with bound parameters.",
+            "line_in_method": 4,
+            "line": 8,
+            "used_in_context": true
+          }
+        ]
+      },
+      "cwe_info": {
+        "id": "CWE-89",
+        "name": "SQL Injection (Improper Neutralization of Special Elements used in an SQL Command)",
+        "short_description": "User-controlled text is put into a SQL (or JPQL/HQL) query, so the user can change what the query does.",
+        "typical_fix": "Use a PreparedStatement or bound parameters instead of building the query with string concatenation.",
+        "mitre_url": "https://cwe.mitre.org/data/definitions/89.html",
+        "example_cves": [
+          {
+            "cve_id": "CVE-2015-10047",
+            "project": "kyuubl/school-register",
+            "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2015-10047"
+          },
+          {
+            "cve_id": "CVE-2024-55238",
+            "project": "open-metadata/openmetadata",
+            "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2024-55238"
+          },
+          {
+            "cve_id": "CVE-2023-25157",
+            "project": "geoserver/geoserver",
+            "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2023-25157"
+          },
+          {
+            "cve_id": "CVE-2014-125047",
+            "project": "tbezman/school-store",
+            "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2014-125047"
+          },
+          {
+            "cve_id": "CVE-2014-125074",
+            "project": "nayshlok/voyager",
+            "nvd_url": "https://nvd.nist.gov/vuln/detail/CVE-2014-125074"
+          }
+        ]
+      },
+      "chunks": 1,
+      "model_version": {
+        "code_hash": "f2988d74531c393d",
+        "data_sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405",
+        "seed": 1,
+        "arm": "semgrep",
+        "trained_on": "2026-12-14"
+      }
+    },
+    {
+      "file": "results\\demo_sqli_before.java",
+      "method_name": "add",
+      "start_line": 11,
+      "end_line": 13,
+      "predicted_class": "SECURE",
+      "is_vulnerable": false,
+      "score": 0.9688831567764282,
+      "probabilities": {
+        "SECURE": 0.9688831567764282,
+        "CWE-89": 0.0015475377440452576,
+        "CWE-79": 0.0039695873856544495,
+        "CWE-78": 0.0018711972516030073,
+        "CWE-22": 0.023728391155600548
+      },
+      "vulnerability_score": 0.031116843223571777,
+      "semgrep": {
+        "status": "ok",
+        "errors": [],
+        "findings": []
+      },
+      "cwe_info": null,
+      "chunks": 1,
+      "model_version": {
+        "code_hash": "f2988d74531c393d",
+        "data_sha256": "f36ae5a5ac75dac53cb2f39f19fc31df4681f88d23ddf92637cfdd868efb5405",
+        "seed": 1,
+        "arm": "semgrep",
+        "trained_on": "2026-12-14"
+      }
+    }
+  ],
+  "warnings": []
+}

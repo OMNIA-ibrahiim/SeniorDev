@@ -1,0 +1,8 @@
+{
+  "written": "2026-12-14, before the subagents ran",
+  "sample": "40 test methods, seed 1, none of the user's 20 (make_batches.py calibration); Claude's verdicts there: real_fix 15, unrelated 15, real_elsewhere 9, unclear 1",
+  "reference": "label_review/claude_review.csv (Claude's own test review)",
+  "overall": "share of the 40 methods with the same verdict (4 classes); Cohen's kappa also reported",
+  "unrelated_agreement": "positive agreement on 'unrelated' = 2 * both_unrelated / (claude_unrelated + subagent_unrelated); recall and precision of the subagents vs Claude also reported",
+  "stop_rule": "if unrelated_agreement < 0.80: stop and go back to Claude reviewing alone (user's rule)"
+}

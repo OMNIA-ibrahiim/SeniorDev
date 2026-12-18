@@ -1,0 +1,148 @@
+{
+  "pr_id": "demo-pr-1",
+  "status": "scanned",
+  "reason_code": "ok",
+  "scanner": {
+    "name": "semgrep",
+    "version": "1.136.0",
+    "rulesets": [
+      "community:java"
+    ],
+    "custom_rules": [
+      "rules/seniordev_java.yaml"
+    ]
+  },
+  "findings": [
+    {
+      "finding_id": "F-f97a0010b35a",
+      "rule_id": "seniordev-java-os-command-injection",
+      "rule_source": "custom",
+      "message": "Untrusted input reaches an OS command. Avoid shell commands or validate against an allow-list.",
+      "severity": "high",
+      "scanner_severity": "ERROR",
+      "confidence": "medium",
+      "vulnerability_type": "os_command_injection",
+      "cwe": {
+        "id": "CWE-78",
+        "name": "Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')",
+        "mapping_source": "rule_metadata",
+        "original_id": "CWE-78"
+      },
+      "location": {
+        "file": "vulnerable/CommandInjectionExample.java",
+        "start_line": 8,
+        "end_line": 8,
+        "start_col": 35,
+        "end_col": 42
+      },
+      "snippet": "Runtime.getRuntime().exec(command);",
+      "function_id": null,
+      "in_changed_range": null,
+      "also_matched_by": [],
+      "raw_ref": "results[0]"
+    },
+    {
+      "finding_id": "F-03b2e89defe7",
+      "rule_id": "seniordev-java-path-traversal",
+      "rule_source": "custom",
+      "message": "Untrusted input is used to build a file path. Normalize and check it stays inside the allowed directory.",
+      "severity": "high",
+      "scanner_severity": "ERROR",
+      "confidence": "medium",
+      "vulnerability_type": "path_traversal",
+      "cwe": {
+        "id": "CWE-22",
+        "name": "Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+        "mapping_source": "rule_metadata",
+        "original_id": "CWE-22"
+      },
+      "location": {
+        "file": "vulnerable/PathTraversalExample.java",
+        "start_line": 9,
+        "end_line": 9,
+        "start_col": 41,
+        "end_col": 49
+      },
+      "snippet": "File file = new File(\"uploads\", filename);",
+      "function_id": null,
+      "in_changed_range": null,
+      "also_matched_by": [],
+      "raw_ref": "results[1]"
+    },
+    {
+      "finding_id": "F-9035fe28e328",
+      "rule_id": "seniordev-java-sql-injection",
+      "rule_source": "custom",
+      "message": "Untrusted input reaches a SQL statement built as a string. Use PreparedStatement with bound parameters.",
+      "severity": "high",
+      "scanner_severity": "ERROR",
+      "confidence": "medium",
+      "vulnerability_type": "sql_injection",
+      "cwe": {
+        "id": "CWE-89",
+        "name": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+        "mapping_source": "rule_metadata",
+        "original_id": "CWE-89"
+      },
+      "location": {
+        "file": "vulnerable/SQLInjectionExample.java",
+        "start_line": 15,
+        "end_line": 15,
+        "start_col": 32,
+        "end_col": 37
+      },
+      "snippet": "statement.executeQuery(query);",
+      "function_id": null,
+      "in_changed_range": null,
+      "also_matched_by": [
+        "java.lang.security.audit.formatted-sql-string",
+        "java.lang.security.audit.sqli.jdbc-sqli"
+      ],
+      "raw_ref": "results[4]"
+    },
+    {
+      "finding_id": "F-4622e84f9079",
+      "rule_id": "seniordev-java-xss",
+      "rule_source": "custom",
+      "message": "Untrusted input is written to the HTTP response without HTML encoding.",
+      "severity": "high",
+      "scanner_severity": "ERROR",
+      "confidence": "medium",
+      "vulnerability_type": "xss",
+      "cwe": {
+        "id": "CWE-79",
+        "name": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+        "mapping_source": "rule_metadata",
+        "original_id": "CWE-79"
+      },
+      "location": {
+        "file": "vulnerable/XSSExample.java",
+        "start_line": 13,
+        "end_line": 13,
+        "start_col": 36,
+        "end_col": 51
+      },
+      "snippet": "response.getWriter().write(\"Hello \" + name);",
+      "function_id": null,
+      "in_changed_range": null,
+      "also_matched_by": [
+        "java.lang.security.audit.xss.no-direct-response-writer"
+      ],
+      "raw_ref": "results[6]"
+    }
+  ],
+  "summary": {
+    "total": 4,
+    "dropped_out_of_scope": 0,
+    "duplicates_merged": 3,
+    "by_cwe": {
+      "CWE-22": 1,
+      "CWE-78": 1,
+      "CWE-79": 1,
+      "CWE-89": 1
+    }
+  },
+  "errors": [],
+  "logs_path": "D:\\Downloads\\Semgrep_Integration_Submission (1)\\Semgrep_Integration_Submission\\logs",
+  "duration_s": 12.581
+}
